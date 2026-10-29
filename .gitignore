@@ -1,0 +1,5 @@
+data/
+bin/xerj
+*.key
+node_modules/
+.tmp/

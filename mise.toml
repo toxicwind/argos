@@ -1,0 +1,6 @@
+[tools]
+rust = "stable"
+python = "3.12"
+
+[env]
+XERJ_DISABLE_FEEDBACK = "true"
