@@ -1,0 +1,36 @@
+{
+  "product": "xerj",
+  "path": "/home/toxic/pens/barn/products/xerj",
+  "files": 5,
+  "detected_at": "2026-10-30T06:11:02.707570Z",
+  "env_vars": {
+    "INDEX": [
+      "tests/cosmic-disclosure-search.test.ts"
+    ],
+    "NNTP_HOST": [
+      "ops/probe-indexers.sh"
+    ],
+    "NNTP_PORT": [
+      "ops/probe-indexers.sh"
+    ],
+    "QUERY": [
+      "ops/probe-indexers.sh"
+    ],
+    "XERJ": [
+      "tests/cosmic-disclosure-search.test.ts"
+    ],
+    "XERJ_URL": [
+      "tests/cosmic-disclosure-search.test.ts"
+    ],
+    "corpusDir": [
+      "tests/search.test.ts"
+    ],
+    "path": [
+      "tests/cosmic-disclosure-search.test.ts",
+      "tests/search.test.ts"
+    ],
+    "port": [
+      "tests/search.test.ts"
+    ]
+  }
+}
