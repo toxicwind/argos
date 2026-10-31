@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "xerj-product",
+      "name": "argos-product",
       "devDependencies": {
         "@types/bun": "^1.4.4",
         "bun-types": "^1.4.4",

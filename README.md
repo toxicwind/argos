@@ -1,11 +1,11 @@
-# xerj — the estate's own search engine for agents
+# argos — the estate's own search engine for agents
 
 **Own indexer, never a proxy/cache of external indexers.** Vendored upstream
-`xerj-org/xerj` v1.0.0-rc.100 (Apache-2.0) as a single static musl binary
-(`bin/xerj`, SHA-256 verified at install). `~/.local/bin/xerj` → symlink here
+`argos-org/argos` v1.0.0-rc.100 (Apache-2.0) as a single static musl binary
+(`bin/argos`, SHA-256 verified at install). `~/.local/bin/argos` → symlink here
 (bin contract).
 
-XERJ = local-first search engine for AI: **BM25 + vector + hybrid**, an
+ARGOS = local-first search engine for AI: **BM25 + vector + hybrid**, an
 Elasticsearch-wire-compatible API, tree-sitter code symbols, `/_memory` agent
 memory, second brain, Corpus Hub, native MCP stdio server (22 tools).
 
@@ -23,15 +23,15 @@ memory, second brain, Corpus Hub, native MCP stdio server (22 tools).
 
 ```sh
 # dev (loopback, no auth):
-bin/xerj --insecure --port 9200 -d /home/toxic/.xerj-data
+bin/argos --insecure --port 9200 -d /home/toxic/.argos-data
 # hardened (auth on; key minted at <data-dir>/admin.key on first boot):
-bin/xerj --port 9200 -d /home/toxic/.xerj-data
+bin/argos --port 9200 -d /home/toxic/.argos-data
 ```
 
 - Port set: `--port P` → ES-compat `P`, native REST `P+1`, **gRPC `P+2`**.
-- `xerj search "<query>"` · `xerj autoindex <dir>` (code/docs corpora) ·
-  `xerj index --index <n> --file <ndjson>` (local bulk, IndexWriter-style) ·
-  `xerj mcp` (stdio MCP server, `XERJ_URL` points at the node).
+- `argos search "<query>"` · `argos autoindex <dir>` (code/docs corpora) ·
+  `argos index --index <n> --file <ndjson>` (local bulk, IndexWriter-style) ·
+  `argos mcp` (stdio MCP server, `ARGOS_URL` points at the node).
 - Data dir lives **outside the repo and outside any autoindexed tree**.
 
 ## TDD contract (`bun test`)
@@ -42,7 +42,7 @@ ranking / recall / tolerant tokenization / decoy isolation / zero-hit, tears
 everything down. Re-runs are disk-persistence-safe:
 
 - the node data dir is per-run (`mkdtemp`),
-- the autoindex resume journal default (`~/.xerj/autoindex/<hash>`) is keyed by
+- the autoindex resume journal default (`~/.argos/autoindex/<hash>`) is keyed by
   path, **not** data-dir — isolated per run via `--state-dir` (or use `_bulk`,
   which has no journal).
 
@@ -63,7 +63,7 @@ record-shaped corpora — autoindex also indexes the container file, so
 ## Next steps
 
 - [ ] pitchfork daemon (auth-on, `:9200`/`:9201`/`:9202`, healthck)
-- [ ] thresher MCP registration (`xerj mcp` via the gateway)
+- [ ] thresher MCP registration (`argos mcp` via the gateway)
 - [ ] bge-m3 embedding proxy (mise python 3.12.13, RTX 3090) + seed stream
 - [ ] NZB seed source wiring (spotnet NNTP import / indexer dumps → `_bulk`)
 - [ ] meta-manifest entry + remote for this product repo

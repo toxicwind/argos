@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const XERJ_BIN = "/home/toxic/pens/barn/products/xerj/bin/xerj";
+const ARGOS_BIN = "/home/toxic/pens/barn/products/argos/bin/argos";
 const FIXTURE_SOURCE = join(__dirname, "fixtures", "cosmic-disclosure.jsonl");
 
 let proc: Bun.Subprocess | null = null;
@@ -27,7 +27,7 @@ async function pickPort(candidates: number[]) {
   for (const p of candidates) {
     if (!(await probe(p))) return p;
   }
-  throw new Error("no free port for xerj test node");
+  throw new Error("no free port for argos test node");
 }
 
 function readFixture() {
@@ -35,14 +35,14 @@ function readFixture() {
 }
 
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), "xerj-test-"));
+  dataDir = mkdtempSync(join(tmpdir(), "argos-test-"));
   const corpusDir = join(dataDir, "corpus");
   await Bun.$`mkdir -p ${corpusDir}`;
   writeFileSync(join(corpusDir, "cosmic-disclosure.jsonl"), readFixture());
 
   port = await pickPort([9200, 19200, 19201]);
 
-  proc = Bun.spawn([XERJ_BIN, "--insecure", "--data-dir", dataDir, "--port", String(port)], {
+  proc = Bun.spawn([ARGOS_BIN, "--insecure", "--data-dir", dataDir, "--port", String(port)], {
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -62,7 +62,7 @@ beforeAll(async () => {
 
   // Seed the corpus: autoindex discovers the NZB/Spotnet metadata JSONL.
   const indexer = Bun.spawn(
-    [XERJ_BIN, "--url", `http://127.0.0.1:${port}`, "autoindex", corpusDir],
+    [ARGOS_BIN, "--url", `http://127.0.0.1:${port}`, "autoindex", corpusDir],
     { stdout: "pipe", stderr: "pipe" },
   );
   const idxErr = await indexer.stderr?.text();
@@ -128,8 +128,8 @@ describe("Cosmic Disclosure as search", () => {
     expect(hits.length).toBe(0);
   });
 
-  it("the xerj search CLI returns results", async () => {
-    const cli = Bun.spawn([XERJ_BIN, "--url", `http://127.0.0.1:${port}`, "search", "Cosmic Disclosure"], {
+  it("the argos search CLI returns results", async () => {
+    const cli = Bun.spawn([ARGOS_BIN, "--url", `http://127.0.0.1:${port}`, "search", "Cosmic Disclosure"], {
       stdout: "pipe",
       stderr: "pipe",
     });

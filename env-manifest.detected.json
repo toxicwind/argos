@@ -1,6 +1,6 @@
 {
-  "product": "xerj",
-  "path": "/home/toxic/pens/barn/products/xerj",
+  "product": "argos",
+  "path": "/home/toxic/pens/barn/products/argos",
   "files": 5,
   "detected_at": "2026-10-30T06:11:02.707570Z",
   "env_vars": {
@@ -16,10 +16,10 @@
     "QUERY": [
       "ops/probe-indexers.sh"
     ],
-    "XERJ": [
+    "ARGOS": [
       "tests/cosmic-disclosure-search.test.ts"
     ],
-    "XERJ_URL": [
+    "ARGOS_URL": [
       "tests/cosmic-disclosure-search.test.ts"
     ],
     "corpusDir": [

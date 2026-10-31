@@ -1,19 +1,19 @@
-// TDD: cosmic-disclosure search index in xerj (BM25+vector hybrid).
+// TDD: cosmic-disclosure search index in argos (BM25+vector hybrid).
 // RED: index "cosmic_disclosure" does not exist yet / not searchable.
 // GREEN after: ingest fixtures -> search "Cosmic Disclosure" returns them.
 //
 // Run: bun test tests/cosmic-disclosure-search.test.ts
-// Contract: xerj ES-wire API on :9200 (booted insecure dev) or xerj CLI.
+// Contract: argos ES-wire API on :9200 (booted insecure dev) or argos CLI.
 
 import { afterAll, describe, expect, test } from "bun:test";
 
-const XERJ = process.env.XERJ_URL ?? "http://127.0.0.1:9200";
+const ARGOS = process.env.ARGOS_URL ?? "http://127.0.0.1:9200";
 const INDEX = "cosmic_disclosure";
 
 type Hit = { _id?: string; _source?: Record<string, unknown> };
 
 async function es(method: string, path: string, body?: unknown): Promise<Record<string, unknown>> {
-	const res = await fetch(`${XERJ}${path}`, {
+	const res = await fetch(`${ARGOS}${path}`, {
 		method,
 		headers: { "content-type": "application/json" },
 		body: body === undefined ? undefined : JSON.stringify(body),
@@ -27,9 +27,9 @@ const FIXTURES = [
 	{ id: "cd-zh", title: "揭露宇宙 第三季", meta: { season: 3, lang: "zh", release: "Gaia.Cosmic.Disclosure.S03.1080p" } },
 ];
 
-describe("cosmic disclosure search (xerj hybrid)", () => {
+describe("cosmic disclosure search (argos hybrid)", () => {
 	test("index health", async () => {
-		const res = await fetch(`${XERJ}/`).catch(() => null);
+		const res = await fetch(`${ARGOS}/`).catch(() => null);
 		expect(res).not.toBeNull();
 	});
 
