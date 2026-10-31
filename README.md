@@ -65,6 +65,12 @@ bun test tests/           # hermetic: spawns per-run nodes, real readiness polls
 bun run build             # compile bin/argos
 ```
 
+Not fixture-locked: besides the Cosmic Disclosure cases, `tests/dynamic-trakt.test.ts`
+seeds a **random popular movie + random popular TV show pulled live from Trakt
+every run** (client_id via `TRAKT_CLIENT_ID` env or the CoreELEC box's redlight
+`settings.db`) and asserts both are findable by search — the corpus-agnostic
+proof. `elasticsearch` 9.5.5 is available globally via mise for wire-compat checks.
+
 ## License + security
 
 BSD-3-Clause. No secrets in repo — embed keys via env or the NIM lane.

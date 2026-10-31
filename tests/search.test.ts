@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const ARGOS_BIN = "/home/toxic/pens/barn/products/argos/bin/argos";
+const ARGOS_HOME = "/home/toxic/pens/agentic-moment/products/argos";
+const ARGOS_BIN = [`${ARGOS_HOME}/bin/argos`, `${ARGOS_HOME}/bin/xerj`].find((p) => existsSync(p));
+if (!ARGOS_BIN) throw new Error("argos binary not found (bin/argos or bin/xerj)");
 const FIXTURE_SOURCE = join(__dirname, "fixtures", "cosmic-disclosure.jsonl");
 
 let proc: Bun.Subprocess | null = null;
