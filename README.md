@@ -55,6 +55,12 @@ graph LR
   new home).
 - `sweep-digest` index: estate theme sweep (swarm/nim/nvidia/nvcf), `_bulk`
   ingest 2026-10-31.
+- `lg-webos-vendor` index: the LG webOS vendor corpus (fleet/devices/lg-fleet/
+  vendor/* — webos-homebrew-channel, glasshouse, nuvio-native-legacy, autoroot
+  kits, tv-tools, webos-apps-repo, NuvioPlusIPTV, livetv-symbiont). Built by
+  the first-class embed builder `ops/embed-vendor.ts`: record-shaped corpora →
+  `_bulk`, no autoindex. 9 products, ~7k chunks, 1.3 s ingest; hybrid search
+  verified (`screensaver disable off` → glasshouse levers on first page).
 - Ops skill: `argos-estate-search-engine` (managed skill) — boot flags, stream
   ingest paths, hermetic TDD recipe.
 
