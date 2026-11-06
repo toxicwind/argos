@@ -1,34 +1,33 @@
-# ES cluster identity: engine-internal, no patch (2026-11-06)
+# ES cluster identity: renamed with the fork (2026-11-06, superseded)
 
-## Decision
-`cluster_name: "xerj"` as reported by `GET http://127.0.0.1:25254/` stays as-is.
-This is the vendored engine's compiled-in cluster identity (upstream
-`xerj-org/xerj` v1.0.0-rc.100), not estate configuration. It is not a
-configuration knob — the binary hardcodes it and there is no `--cluster-name`
-flag or `XERJ_CLUSTER_NAME` env to override it (verified via `strings` on the
-binary: no such flag; all 123 `XERJ_*` constants enumerated, none controls the
-cluster name).
+> **Superseded same-day.** The original decision (leave `cluster_name: "xerj"`
+> as engine-internal, document it) held for the vendored upstream binary. The
+> architect overruled it hours later: the rename goal moved from the backlog to
+> execution, and the cluster identity is part of the identity. This doc records
+> the reversal and the outcome.
 
-## Why not patch it
-- Renaming the cluster_name requires rebuilding the engine from the upstream
-  fork — that is the queued fork-rename goal, not a config/shim change.
-- Nothing on the estate consumes `cluster_name` — ES clients see it in a health
-  response, but no tool, config, or daemon branches on the string.
-- Forcing it would mean either patching upstream source (a 19-crate workspace
-  rebuild) or faking it through a proxy — both out of scope for the compat
-  layer.
+## Outcome
 
-## What DOES identify as argos
-- Bin links: `~/.local/bin/argos` → product `bin/argos`
-- Pitchfork daemon: `agentic-moment/argos-node`
-- MCP entry: gateway tool namespace `argos:xerj_*` (argos server, engine-named
-  tools)
-- Estate env contract: `ARGOS_URL` / `ARGOS_AUTH` (mapped by `bin/argos-mcp`)
-- Docs/README/product identity: argos everywhere
+The estate fork [`toxicwind/argos-engine`](https://github.com/toxicwind/argos-engine)
+renamed the engine source (lapidary 1268 edits / 668 files + straggler seds),
+rebuilt, and swapped under pitchfork. The cluster identity is now:
 
-## Consumer-facing invariant
-`GET :25254/` returning `"cluster_name":"xerj"` is expected and correct until
-the fork rebuild. Any agent seeing that string should read it as "the argos
-node" — the pair is registered in lapidary
-(`sources/agentic-moment__docs__argos-rename.lapidary`) so detector runs no
-longer flag it as a stale ref.
+```json
+{"cluster_name":"argos","cluster_uuid":"argos-cluster-0000-0000-0000-000000000000","version":{"number":"8.13.0"}}
+```
+
+- `cluster_name: "argos"` — reported by `GET http://127.0.0.1:25254/` and
+  `/_cluster/health` (green, 92/92 shards after 9 dead 0b shards were dropped).
+- The rename covers every layer: crate names, the `XERJ_*`→`ARGOS_*` env
+  contract, MCP tool names (`argos_search`…), proto services
+  (`ArgosSearch`/`ArgosHub`), the `/_xerj/*` operator namespace → `/_argos/*`,
+  and the cluster wire magic (`XERJCLUS` → `ARGOCLUS`).
+- Original rationale (binary is ground truth, docs lie) — kept, but the binary
+  was changed instead of the docs. `strings bin/argos | grep -ci xerj` = 0
+  (was 1484).
+
+## Lesson
+
+"Engine-internal identity" is not a reason to stop a rename — it's a scope
+item. When the rename tooling (lapidary) already rewrites source at scale, the
+compiled artifact is just one rebuild away from matching the docs.

@@ -115,18 +115,15 @@ client's config:
 }
 ```
 
-**Use `bin/argos-mcp` (the shim), not `bin/argos` directly.** The vendored
-engine binary still reads its upstream `XERJ_URL` / `XERJ_AUTH` env contract;
-the shim translates the estate-canonical `ARGOS_URL` (defaulting to the estate
-node `http://127.0.0.1:25254`) and execs the engine. Verified live 2026-11-06:
-`ARGOS_URL` set without the shim silently proxies `localhost:9200` and every
-tool call fails with "no XERJ node is listening". Engine tool names remain
-`xerj_*` until the fork-rename goal lands (queued in the fleet todo board).
-```
+**Use `bin/argos-mcp` (the entrypoint), not `bin/argos` directly.** The engine
+is the estate's own fork ([`toxicwind/argos-engine`](https://github.com/toxicwind/argos-engine),
+renamed from xerj at v1.0.0-rc.100) and reads its `ARGOS_URL` / `ARGOS_AUTH`
+env contract natively. The wrapper only sets the default node
+(`http://127.0.0.1:25254`) so a bare `argos mcp` never proxies `localhost:9200`.
 
 If the node runs with auth (anything but `--insecure`), add
-`"ARGOS_AUTH": "ApiKey <key>"` alongside `ARGOS_URL`; the shim maps it to the
-engine's `XERJ_AUTH`. The key is in `<data-dir>/admin.key`.
+`"ARGOS_AUTH": "ApiKey <key>"` alongside `ARGOS_URL`. The key is in
+`<data-dir>/admin.key`.
 
 ### The 23 MCP tools
 
@@ -150,12 +147,12 @@ engine's `XERJ_AUTH`. The key is in `<data-dir>/admin.key`.
 | `argos_field_report` | files a field report |
 | `argos_hub_find` / `argos_hub_def` / `argos_hub_ask` | answer from Corpus Hub packs already on the machine (the `argos ask` flow) |
 
-> **Tool names are the engine's, not the estate's.** The vendored binary
-> (upstream `xerj-org/xerj`, v1.0.0-rc.100) advertises these as `xerj_*`
-> (`xerj_search`, `xerj_memory_recall`, …); this table shows the estate-canonical
-> `argos_*` names. The gateway's `retrieve_tools` maps them (`argos:xerj_search`).
-> A fork rebuild renames the engine side (123 `XERJ_*` env constants, 19 crates)
-> — queued as a fleet todo.
+> **Tool names are the engine's.** The estate fork renamed the engine side too:
+> 123 `XERJ_*` env constants, 19 crates (`xerj-server` → `argos-server`, …), the
+> MCP tool names (`argos_search`, `argos_memory_recall`, …), proto services
+> (`ArgosSearch`/`ArgosHub`), the cluster name (`cluster_name: "argos"`), and
+> the wire magic. Verified live 2026-11-06: `strings bin/argos | grep -ci xerj`
+> = 0 (was 1484), MCP `serverInfo` = `argos-mcp`.
 
 ### Supported MCP clients
 
@@ -247,9 +244,9 @@ skepticism, including ours.
 
 ## Estate integration
 
-- Live instance: `bin/argos --insecure --port 9200 -d /home/toxic/.xerj-data`
-  (data dir retained across the rename; node restarted 2026-10-31 from this
-  new home). Pitchfork daemon `argos-xerj-node`.
+- Live instance: pitchfork daemon `argos-node` (agentic-moment pen) runs
+  `bin/argos --insecure --port 25254 -d /home/toxic/.argos-data` (ports
+  25254-56; the engine claims N, N+1, N+2). Cluster green 92/92 shards.
 - `sweep-digest` index: estate theme sweep (swarm/nim/nvidia/nvcf), `_bulk`
   ingest 2026-10-31.
 - `lg-webos-vendor` index: the LG webOS vendor corpus (fleet/devices/lg-fleet/
@@ -302,16 +299,20 @@ proof. `elasticsearch` 9.5.5 is available globally via mise for wire-compat chec
 ### Build from source
 
 ```sh
-git clone https://github.com/xerj-org/xerj
-cd xerj/engine
-cargo build --release -p xerj-server
-./target/release/xerj --insecure --data-dir ~/xerj-data
+git clone https://github.com/toxicwind/argos-engine
+cd argos-engine/engine
+cargo build --profile quick -p argos-server   # or --release for fat-LTO shipping builds
+./target/quick/argos --insecure --port 25254 -d ~/.argos-data
 ```
 
-The vendored `bin/argos` is that upstream rc.100 build, copied in untracked.
-The estate's fork-rename goal (queued in the fleet todo board) renames 123
-`XERJ_*` env constants and the 19 upstream crates to `ARGOS_*` / `argos-*`,
-rebuilds, and swaps binaries under pitchfork.
+`engine/` is the estate's own fork ([`toxicwind/argos-engine`](https://github.com/toxicwind/argos-engine))
+— xerj renamed to argos at v1.0.0-rc.100 (lapidary rename: 1268 edits over 668
+files — crates, env constants, MCP tool names, proto services, cluster name,
+wire magic — then straggler seds for `XerjError`-class identifiers the word
+rules can't see inside). Built 2026-11-06 with `--profile quick` (52 s, no
+LTO); `bin/argos` is that build, untracked (binaries are runtime artifacts).
+The old upstream blob is `bin/argos.old` on disk only, never committed
+(GitHub rejects >100 MB).
 
 The x86_64 release builds target `x86-64-v2` (SSE4.2; set per target in
 `engine/.cargo/config.toml`). The HNSW dot-product kernel also compiles an
