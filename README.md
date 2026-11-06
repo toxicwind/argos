@@ -99,25 +99,34 @@ you autoindex (`data/` is not in the built-in ignore list).
 
 ## Connect an agent over MCP
 
-`argos mcp` speaks MCP over stdio and proxies to the node named by `ARGOS_URL`
-(default `http://localhost:9200`). It does not start a node; the node is the
-prerequisite. Drop this into your MCP client's config:
+`argos mcp` speaks MCP over stdio and proxies to the node named by `ARGOS_URL`.
+It does not start a node; the node is the prerequisite. Drop this into your MCP
+client's config:
 
 ```json
 {
   "mcpServers": {
     "argos": {
-      "command": "/home/toxic/.local/bin/argos",
+      "command": "/home/toxic/.local/bin/argos-mcp",
       "args": ["mcp"],
-      "env": { "ARGOS_URL": "http://localhost:9200" }
+      "env": { "ARGOS_URL": "http://127.0.0.1:25254" }
     }
   }
 }
 ```
 
+**Use `bin/argos-mcp` (the shim), not `bin/argos` directly.** The vendored
+engine binary still reads its upstream `XERJ_URL` / `XERJ_AUTH` env contract;
+the shim translates the estate-canonical `ARGOS_URL` (defaulting to the estate
+node `http://127.0.0.1:25254`) and execs the engine. Verified live 2026-11-06:
+`ARGOS_URL` set without the shim silently proxies `localhost:9200` and every
+tool call fails with "no XERJ node is listening". Engine tool names remain
+`xerj_*` until the fork-rename goal lands (queued in the fleet todo board).
+```
+
 If the node runs with auth (anything but `--insecure`), add
-`"ARGOS_AUTH": "ApiKey <key>"` alongside `ARGOS_URL`; the key is in
-`<data-dir>/admin.key`.
+`"ARGOS_AUTH": "ApiKey <key>"` alongside `ARGOS_URL`; the shim maps it to the
+engine's `XERJ_AUTH`. The key is in `<data-dir>/admin.key`.
 
 ### The 23 MCP tools
 
@@ -140,6 +149,13 @@ If the node runs with auth (anything but `--insecure`), add
 | `argos_corpus_feedback` | rates a hub corpus |
 | `argos_field_report` | files a field report |
 | `argos_hub_find` / `argos_hub_def` / `argos_hub_ask` | answer from Corpus Hub packs already on the machine (the `argos ask` flow) |
+
+> **Tool names are the engine's, not the estate's.** The vendored binary
+> (upstream `xerj-org/xerj`, v1.0.0-rc.100) advertises these as `xerj_*`
+> (`xerj_search`, `xerj_memory_recall`, …); this table shows the estate-canonical
+> `argos_*` names. The gateway's `retrieve_tools` maps them (`argos:xerj_search`).
+> A fork rebuild renames the engine side (123 `XERJ_*` env constants, 19 crates)
+> — queued as a fleet todo.
 
 ### Supported MCP clients
 
@@ -292,7 +308,12 @@ cargo build --release -p xerj-server
 ./target/release/xerj --insecure --data-dir ~/xerj-data
 ```
 
-The x86-64 release builds target `x86-64-v2` (SSE4.2; set per target in
+The vendored `bin/argos` is that upstream rc.100 build, copied in untracked.
+The estate's fork-rename goal (queued in the fleet todo board) renames 123
+`XERJ_*` env constants and the 19 upstream crates to `ARGOS_*` / `argos-*`,
+rebuilds, and swaps binaries under pitchfork.
+
+The x86_64 release builds target `x86-64-v2` (SSE4.2; set per target in
 `engine/.cargo/config.toml`). The HNSW dot-product kernel also compiles an
 AVX2+FMA variant and selects it at runtime when the CPU has both features.
 `RUSTFLAGS="-C target-cpu=native"` overrides that file for a host-local build.
