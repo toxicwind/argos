@@ -1,0 +1,7 @@
+# argos/xerj node config — bge-m3 proxy lane (2026-11-03 cutover)
+# Ingest lanes use the local bge-oracle (:25238, RTX 3090, same model as the
+# doctrine lane); embed-mode is fixed per index at ingest, so all indices
+# re-ingest under this config. Interactive consumers keep @bge/lib defaults
+# (freeinference.org SSOT).
+[embedding]
+default_endpoint = "http://127.0.0.1:25238/v1"
