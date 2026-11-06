@@ -1,30 +1,14 @@
 #!/usr/bin/env bash
-# argos-mcp — estate-side compat shim for the argos MCP server.
+# argos-mcp — estate entrypoint for the argos MCP server.
 #
-# The vendored engine (v1.0.0-rc.100) still reads its XERJ_* env contract while
-# every estate surface (README, mcp.json, docs) was renamed to ARGOS_*. This
-# shim translates the estate-canonical ARGOS_* vars to the engine-read XERJ_*
-# vars and execs the real binary, so consumers only ever see ARGOS_*.
-#
-# Verified live 2026-11-06: ARGOS_URL alone -> proxies localhost:9200 (wrong);
-# XERJ_URL present -> connects the configured node and returns real hits.
+# 2026-11-06 (v2): the engine fork is renamed xerj→argos and reads its ARGOS_*
+# env contract natively — no translation needed. This wrapper now only sets
+# the estate default node so a bare `argos mcp` never proxies localhost:9200.
 
 set -euo pipefail
 
-if [ -n "${ARGOS_URL:-}" ] && [ -z "${XERJ_URL:-}" ]; then
-  export XERJ_URL="$ARGOS_URL"
-fi
-if [ -n "${ARGOS_AUTH:-}" ] && [ -z "${XERJ_AUTH:-}" ]; then
-  export XERJ_AUTH="$ARGOS_AUTH"
-fi
-if [ -n "${ARGOS_API_KEY:-}" ] && [ -z "${XERJ_API_KEY:-}" ]; then
-  export XERJ_API_KEY="$ARGOS_API_KEY"
-fi
-
-# Default to the estate node (:25254) when neither var is set, so a bare
-# `argos mcp` never silently proxies localhost:9200.
-if [ -z "${XERJ_URL:-}" ]; then
-  export XERJ_URL="http://127.0.0.1:25254"
+if [ -z "${ARGOS_URL:-}" ]; then
+  export ARGOS_URL="http://127.0.0.1:25254"
 fi
 
 exec /home/toxic/pens/agentic-moment/products/argos/bin/argos "$@"

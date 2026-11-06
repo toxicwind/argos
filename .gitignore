@@ -5,3 +5,6 @@ node_modules/
 .tmp/
 # vendored Rust binary exceeds GitHub 100MB limit — distributed via pens checkout, not git
 bin/argos
+engine/
+bin/argos
+bin/argos.old
