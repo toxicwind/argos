@@ -1,6 +1,0 @@
-[tools]
-rust = "stable"
-python = "3.12"
-
-[env]
-ARGOS_DISABLE_FEEDBACK = "true"
