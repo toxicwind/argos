@@ -1,17 +1,9 @@
-# argos/xerj node config — bge-m3 proxy lane (freeinference direct, 2026-11-08)
-# Ingest lanes embed via freeinference.org bge-m3 (/v1/embeddings) — the free,
-# fast, ~unlimited lane. Key injected via XERJ_EMBEDDING_API_KEY (sent as
-# Authorization: Bearer). mode=proxy is required for the external embedder and
-# must be fixed per index at ingest.
+# argos/xerj node config — bge-m3 proxy via mimetite :25193
 [embedding]
 mode = "proxy"
-default_endpoint = "http://127.0.0.1:25193/v1/embeddings"
-default_model = "nvidia/nemotron-3.5-embed-1b"
+default_endpoint = "http://127.0.0.1:25193/v1"
+default_model = "bge-m3"
 
-# System One decide ladder (/v1/systemone on port+1, /_decide on the ES port).
-# history tier = kNN vote over labelled examples in `judgements` (nothing leaves
-# the machine, no LLM, no provider key). Wired 2026-11-08 after the xerj
-# identity audit (argos IS fork-renamed xerj, not ES).
 [decisions]
 index          = "judgements"
 k              = 10
@@ -23,6 +15,5 @@ escalate_below = 0.8
 human_weight   = 2.0
 calibration    = "none"
 
-# LAN bind declared: fleet devices (TV/phones) query this node over the LAN.
 [server]
 allow_insecure_network_bind = true
