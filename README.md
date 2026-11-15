@@ -1,8 +1,8 @@
-# 🔭 Argos — the estate's all-seeing search engine
+# 🔭 Argos — the Pens's all-seeing search engine
 
 > **Argos** (formerly **xerj**) — the hundred-eyed watchman of the fleet. One
 > Rust binary that indexes code, docs, specs, logs, JSONL/CSV and PDFs across
-> the estate (~1000+ checkouts) for BM25 full-text, vector and hybrid search,
+> the Pens (~1000+ checkouts) for BM25 full-text, vector and hybrid search,
 > code search and agent memory, behind an Elasticsearch-compatible API — with
 > a native MCP server and a `/_memory` agent-memory lane. Renamed from xerj
 > 2026-10-31 as part of the agentic-moment consolidation (hephaistos family).
@@ -10,9 +10,9 @@
 
 ## Why Argos
 
-Every repo, doc, and log in the estate deserves one search surface you own —
+Every repo, doc, and log in the Pens deserves one search surface you own —
 not a proxy of an external indexer (Prowlarr/NZBHydra), but an index **ours,
-seeded by us**. Argos is the estate's own indexer + search surface for the
+seeded by us**. Argos is the Pens's own indexer + search surface for the
 usenet/spotnet stack: a full indexer behind an ES-compatible API, a native MCP
 server, and a `/_memory` agent-memory lane. It replaces grepping whole files
 into an agent's context with returning the exact passage, `file:line` included.
@@ -116,7 +116,7 @@ client's config:
 ```
 
 **Use `bin/argos-mcp` (the entrypoint), not `bin/argos` directly.** The engine
-is the estate's own fork ([`toxicwind/argos-engine`](https://github.com/toxicwind/argos-engine),
+is the Pens's own fork ([`toxicwind/argos-engine`](https://github.com/toxicwind/argos-engine),
 renamed from xerj at v1.0.0-rc.100) and reads its `ARGOS_URL` / `ARGOS_AUTH`
 env contract natively. The wrapper only sets the default node
 (`http://127.0.0.1:25254`) so a bare `argos mcp` never proxies `localhost:9200`.
@@ -147,7 +147,7 @@ If the node runs with auth (anything but `--insecure`), add
 | `argos_field_report` | files a field report |
 | `argos_hub_find` / `argos_hub_def` / `argos_hub_ask` | answer from Corpus Hub packs already on the machine (the `argos ask` flow) |
 
-> **Tool names are the engine's.** The estate fork renamed the engine side too:
+> **Tool names are the engine's.** The Pens fork renamed the engine side too:
 > 123 `XERJ_*` env constants, 19 crates (`xerj-server` → `argos-server`, …), the
 > MCP tool names (`argos_search`, `argos_memory_recall`, …), proto services
 > (`ArgosSearch`/`ArgosHub`), the cluster name (`cluster_name: "argos"`), and
@@ -211,7 +211,7 @@ graph LR
   changing requires re-index. `neural` = built-in MiniLM-L6-v2 (~90 MB) offline
   fallback; the default lexical embedder is offline.
 - **Qdrant is not part of this stack.** Argos's own vector kNN is the
-  integrated semantic lane; the estate's qdrant service (:25133/:25134) is a
+  integrated semantic lane; the Pens's qdrant service (:25133/:25134) is a
   separate service.
 - Hardened mode: auth ON by default; key minted at `<data-dir>/admin.key` on
   first start.
@@ -242,12 +242,12 @@ four losses are the same gap — read p99 while a high-rate writer runs — writ
 up in full rather than hidden. Treat any number you cannot reproduce with
 skepticism, including ours.
 
-## Estate integration
+## Pens integration
 
 - Live instance: pitchfork daemon `argos-node` (agentic-moment pen) runs
   `bin/argos --insecure --port 25254 -d /home/toxic/.argos-data` (ports
   25254-56; the engine claims N, N+1, N+2). Cluster green 92/92 shards.
-- `sweep-digest` index: estate theme sweep (swarm/nim/nvidia/nvcf), `_bulk`
+- `sweep-digest` index: Pens theme sweep (swarm/nim/nvidia/nvcf), `_bulk`
   ingest 2026-10-31.
 - `lg-webos-vendor` index: the LG webOS vendor corpus (fleet/devices/lg-fleet/
   vendor/* — webos-homebrew-channel, glasshouse, nuvio-native-legacy, autoroot
@@ -255,7 +255,7 @@ skepticism, including ours.
   the first-class embed builder `ops/embed-vendor.ts`: record-shaped corpora →
   `_bulk`, no autoindex. 9 products, ~7k chunks, 1.3 s ingest; hybrid search
   verified (`screensaver disable off` → glasshouse levers on first page).
-- Ops skill: `argos-estate-search-engine` (managed skill) — boot flags, stream
+- Ops skill: `argos-Pens-search-engine` (managed skill) — boot flags, stream
   ingest paths, hermetic TDD recipe.
 
 ## Ingest paths (choose per shape)
@@ -305,7 +305,7 @@ cargo build --profile quick -p argos-server   # or --release for fat-LTO shippin
 ./target/quick/argos --insecure --port 25254 -d ~/.argos-data
 ```
 
-`engine/` is the estate's own fork ([`toxicwind/argos-engine`](https://github.com/toxicwind/argos-engine))
+`engine/` is the Pens's own fork ([`toxicwind/argos-engine`](https://github.com/toxicwind/argos-engine))
 — xerj renamed to argos at v1.0.0-rc.100 (lapidary rename: 1268 edits over 668
 files — crates, env constants, MCP tool names, proto services, cluster name,
 wire magic — then straggler seds for `XerjError`-class identifiers the word

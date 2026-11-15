@@ -9,8 +9,8 @@ Auto-backfilled from git history 2026-11-02 (real commits only).
 - test(dynamic): random movie + tv show pulled live from Trakt every run — corpus-agnostic proof; fix ghost barn (eb4a4b3)
 
 ## 2026-10-30
-- docs(readme): maximal README for argos (rename + estate integration, mermaid architecture) (d6bbd7e)
-- theme(rename): xerj → argos — estate search engine moved into summoner pen (bdb8468)
+- docs(readme): maximal README for argos (rename + Pens integration, mermaid architecture) (d6bbd7e)
+- theme(rename): xerj → argos — Pens search engine moved into summoner pen (bdb8468)
 - chore(eidos): rename sweep + scaffold bunfig + infra drop-in env (eidos is the parent; vendor/fixture excluded (8b20b6e)
 
 ## 2026-10-29
