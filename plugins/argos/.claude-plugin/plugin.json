@@ -1,0 +1,13 @@
+{
+  "name": "argos",
+  "description": "ARGOS: the search engine for AI agents (pens fork of xerj). One local Rust binary indexes code, docs, specs and logs, plus Corpus Hub packs, and returns cited answers. Drop-in compatible with the xerj plugin: a repo already installing xerj keeps working, but the binary, tools and env are argos.",
+  "author": {
+    "name": "pens",
+    "url": "https://github.com/toxicwind/argos"
+  },
+  "homepage": "https://github.com/toxicwind/argos",
+  "repository": "https://github.com/toxicwind/argos",
+  "license": "Apache-2.0",
+  "keywords": ["search", "code-search", "mcp", "rag", "agent-memory", "local-first"],
+  "tools": ["argos_search"]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "argos",
+  "description": "ARGOS plugins market — the pens fork of xerj: code search (argos), local document knowledge search (argos-knowledge) and the cutting-edge agent-memory lane (argos-memory). Drop-in compatible with the upstream xerj plugins.",
+  "owner": {
+    "name": "pens",
+    "url": "https://github.com/toxicwind/argos"
+  },
+  "homepage": "https://github.com/toxicwind/argos",
+  "license": "Apache-2.0",
+  "plugins": [
+    {
+      "name": "argos",
+      "description": "Code, docs, logs and spec search with cited answers. Drop-in for xerj.",
+      "source": "./argos"
+    },
+    {
+      "name": "argos-knowledge",
+      "description": "Local document search (PDF/Word/Excel/mail) with file + page citations. Drop-in for xerj-knowledge.",
+      "source": "./argos-knowledge"
+    },
+    {
+      "name": "argos-memory",
+      "description": "Agent persistence and memory lane: store and recall durable facts so agents answer from memory instead of re-digging. The new layer beyond xerj.",
+      "source": "./argos-memory"
+    }
+  ]
+}
