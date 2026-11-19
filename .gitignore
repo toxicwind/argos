@@ -1,32 +1,20 @@
+# argos product .gitignore — core source and binary are tracked
 data/
-bin/xerj
 *.key
 node_modules/
 .tmp/
 # vendored Rust binary exceeds GitHub 100MB limit — distributed via pens checkout, not git
-bin/argos
-engine/
-bin/argos
+# bin/argos is intentionally NOT ignored here; it is the product binary.
+# engine/ is intentionally NOT ignored here; it is the Rust engine source.
 bin/argos.old
-# pensctl audit-gitignore --fix (standard pollution)
 .venv/
-# pensctl audit-gitignore --fix (standard pollution)
 venv/
-# pensctl audit-gitignore --fix (standard pollution)
 __pycache__/
-# pensctl audit-gitignore --fix (standard pollution)
 dist/
-# pensctl audit-gitignore --fix (standard pollution)
 build/
-# pensctl audit-gitignore --fix (standard pollution)
 .cache/
-# pensctl audit-gitignore --fix (standard pollution)
 target/
-# pensctl audit-gitignore --fix (standard pollution)
 blobs/
-# pensctl audit-gitignore --fix (standard pollution)
 sessions/
-# pensctl audit-gitignore --fix (standard pollution)
 .next/
-# pensctl audit-gitignore --fix (standard pollution)
 .turbo/

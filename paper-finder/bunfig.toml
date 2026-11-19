@@ -1,0 +1,79 @@
+# paper-finder/bunfig.toml — maximal config for paper finder
+# Bun 1.4.4 canary owner, Rust secondary via napi-rs
+
+telemetry = false
+
+[install]
+exact = true
+linker = "hoisted"
+saveTextLockfile = true
+minimumReleaseAge = 259200
+minimumReleaseAgeExcludes = [
+  "@types/bun",
+  "bun-types",
+  "typescript",
+  "zod",
+  "@modelcontextprotocol/sdk",
+]
+
+[loader]
+".md" = "text"
+".py" = "text"
+".lark" = "text"
+".pdf" = "text"
+
+[test]
+coverage = true
+lines = 90
+functions = 90
+statements = 90
+branches = 70
+pathIgnorePatterns = [
+  "**/node_modules/**",
+  "**/.git/**",
+  "**/target/**",
+  "**/dist/**",
+  "**/out/**",
+  "docs/**",
+  "runs/**",
+  ".wt/**",
+  ".worktrees/**",
+  "bazel-*/**",
+  "**/bazel-out/**",
+  ".ffs/**",
+]
+
+[coverage]
+lines = 90
+functions = 90
+statements = 90
+branches = 70
+reporter = "text"
+
+[run]
+bun = true
+
+[env]
+BUN_BASE_URL = "https://staging.example.com"
+BUN_CONCURRENCY = "8"
+PAPER_FINDER_EMBEDDING_ENDPOINT = "http://127.0.0.1:25193/v1/embeddings"
+PAPER_FINDER_EMBEDDING_MODEL = "bge-m3"
+PAPER_FINDER_SUMMARY_ENDPOINT = "https://freeinference.org/v1"
+PAPER_FINDER_SUMMARY_MODEL = "deepseek-v4-flash"
+PAPER_FINDER_ARGOS_URL = "http://127.0.0.1:25254"
+PAPER_FINDER_INDEX_NAME = "paper-corpus"
+
+# Polyglot: Bun owns the runtime, Rust provides native crates
+[polyglot]
+owner = "bun"
+primary_runtime = "bun"
+secondary_runtimes = ["rust"]
+rust_manifest = "../../engine/engine/Cargo.toml"
+rust_crate_dir = "../../engine/engine"
+rust_bindings = "napi"
+rust_target_dir = "../../engine/engine/target"
+
+[[polyglot.bridge]]
+name = "napi-rs"
+direction = "bun-to-rust"
+auto_load = true

@@ -1,0 +1,63 @@
+{
+  "name": "@argos/paper-finder",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "bun": ">=1.4.4"
+  },
+  "scripts": {
+    "test": "bun test",
+    "search": "bun run src/index.ts search",
+    "ingest": "bun run src/index.ts ingest",
+    "dedupe": "bun run src/index.ts dedupe",
+    "summarize": "bun run src/index.ts summarize",
+    "polyglot:check": "bun --version && rustc --version && cargo --version"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "bun-types": "^1.4.4",
+    "@napi-rs/cli": "^2.17.0",
+    "@napi-rs/triples": "^1.1.0",
+    "zod": "^3.22.0"
+  },
+  "dependencies": {
+    "napi-rs": "^0.1.0"
+  },
+  "polyglot": {
+    "owner": "bun",
+    "runtimes": ["bun", "rust"],
+    "rust": {
+      "manifest": "../../engine/engine/Cargo.toml",
+      "crate_dir": "../../engine/engine",
+      "bindings": "napi",
+      "target_dir": "../../engine/engine/target"
+    },
+    "bun": {
+      "primary": true,
+      "fig": "bunfig.toml"
+    }
+  },
+  "paper-finder": {
+    "sources": ["arxiv", "alphaxiv", "semantic-scholar", "openalex"],
+    "embedding": {
+      "model": "bge-m3",
+      "endpoint": "http://127.0.0.1:25193/v1/embeddings",
+      "provider": "mimetite"
+    },
+    "summarization": {
+      "model": "deepseek-v4-flash",
+      "endpoint": "https://freeinference.org/v1",
+      "provider": "freeinference"
+    },
+    "dedupe": {
+      "threshold": 0.85,
+      "metric": "cosine"
+    },
+    "index": {
+      "target": "argos",
+      "argos_url": "http://127.0.0.1:25254",
+      "index_name": "paper-corpus"
+    }
+  }
+}
