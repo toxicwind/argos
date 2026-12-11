@@ -1,0 +1,30 @@
+{
+  "base": "6936d8268578dac7c81189e828caa827a831a5b1",
+  "pathMap": {},
+  "theirs": "6abd8ee2c37d3e499843c6b4707de595f7c5fc33",
+  "upstreamUrl": "https://github.com/xerj-org/xerj.git",
+  "recordedAt": "2026-12-11T20:35:26.130107+00:00",
+  "divergence": {
+    "merge_base": null,
+    "vs_upstream": {
+      "behind": 4947,
+      "ahead": 18
+    },
+    "vs_origin_main": {
+      "behind": 0,
+      "ahead": 6
+    },
+    "roots": 1,
+    "tree_delta_vs_upstream": "5793 files changed, 1807253 insertions(+), 10082948 deletions(-)\nwarning: exhaustive rename detection was skipped due to too many files.\nwarning: you may want to set your diff.renameLimit variable to at least 4158 and retry the command.",
+    "dirty_total": 91,
+    "dirty_node_modules": 33,
+    "fork_point": {
+      "sha": "5b46a1427d5b69cff0e67749bf37495a63a4d933",
+      "tree_diff_files": 3350,
+      "vs_root": "e5f24726ac44ee2188741c731b59ae5cbb3fae93",
+      "method": "bump-anchored-tree-match",
+      "bump_sha": "beab28f6ee4d80404d6543518e4166ad4612cb08"
+    },
+    "fork_point_note": "bump-anchored candidate 5b46a142 (3350 files) rejected: min-diff tree-match 6936d826 (1970 files) retained; argos-top is wrapper \u2014 definitive xerj fork point is engine merge-base 682d7ce072c6"
+  }
+}
