@@ -1,5 +1,5 @@
 ---
-description: Store a durable fact about the user's estate or workflow so you can recall it later (replaces re-discovering it)
+description: Store a durable fact about the user's pens or workflow so you can recall it later (replaces re-discovering it)
 argument-hint: <fact>
 ---
 

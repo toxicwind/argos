@@ -1,0 +1,13 @@
+{
+  "name": "argos-mcp",
+  "description": "ARGOS-MCP: unified search, knowledge and agent-memory over the ARGOS node (pens fork of argos). Merges the argos, argos-knowledge and argos-memory MCP surfaces into one argos-mcp server exposing argos_search, argos_memory_*, argos_brain_* and more. Drop-in compatible with the argos plugins.",
+  "author": {
+    "name": "pens",
+    "url": "https://github.com/toxicwind/argos"
+  },
+  "homepage": "https://github.com/toxicwind/argos",
+  "repository": "https://github.com/toxicwind/argos",
+  "license": "Apache-2.0",
+  "keywords": ["search", "code-search", "knowledge-search", "agent-memory", "mcp", "rag", "local-first"],
+  "tools": ["argos_search", "argos_memory_store", "argos_memory_recall", "argos_brain_ego", "argos_brain_link", "argos_brain_overview"]
+}

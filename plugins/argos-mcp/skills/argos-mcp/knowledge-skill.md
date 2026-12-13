@@ -1,18 +1,18 @@
 ---
 name: argos-memory
-description: Store and recall durable agent memory on the ARGOS node. Store facts about the user's estate/workflow so future sessions answer from memory instead of re-digging; recall before re-searching the estate. Use alongside argos / argos-knowledge.
+description: Store and recall durable agent memory on the ARGOS node. Store facts about the user's pens/workflow so future sessions answer from memory instead of re-digging; recall before re-searching the pens. Use alongside argos / argos-knowledge.
 ---
 
 # When to store
 
 Store a durable, self-contained fact when you learn something the user or a
-future agent will want again: an estate path, a decided option, a preference, a
+future agent will want again: an pens path, a decided option, a preference, a
 non-obvious fix, a workflow step. Make it self-contained (what, when, why) so a
 cold session understands it without the current context.
 
 # When to recall (before re-digging)
 
-Before grep/searching the estate for something already known, run
+Before grep/searching the pens for something already known, run
 `argos_memory_recall`. If memory holds it, answer from memory. This is the whole
 point: stop re-discovering what a prior session already learned.
 
@@ -22,7 +22,7 @@ point: stop re-discovering what a prior session already learned.
 - `argos_memory_recall` — recall facts by keywords; omit to list stored facts.
 - `argos_brain_*` (ego / link / unlink / overview) — linked, graph-shaped memory
   when facts are connected, not flat strings.
-- Search (`argos_search`, `argos_map`, `argos_autoindex_remove`) — the estate
+- Search (`argos_search`, `argos_map`, `argos_autoindex_remove`) — the pens
   content itself, when memory does not hold the answer.
 
 # Discipline

@@ -7,6 +7,11 @@
   },
   "homepage": "https://github.com/toxicwind/argos",
   "license": "Apache-2.0",
+  "aliases": {
+    "xerj": "argos",
+    "xerj-knowledge": "argos-knowledge",
+    "xerj-memory": "argos-memory"
+  },
   "plugins": [
     {
       "name": "argos",
@@ -21,6 +26,21 @@
     {
       "name": "argos-memory",
       "description": "Agent persistence and memory lane: store and recall durable facts so agents answer from memory instead of re-digging. The new layer beyond xerj.",
+      "source": "./argos-memory"
+    },
+    {
+      "name": "xerj",
+      "description": "Legacy alias for argos. Drop-in for xerj.",
+      "source": "./argos"
+    },
+    {
+      "name": "xerj-knowledge",
+      "description": "Legacy alias for argos-knowledge. Drop-in for xerj-knowledge.",
+      "source": "./argos-knowledge"
+    },
+    {
+      "name": "xerj-memory",
+      "description": "Legacy alias for argos-memory. Drop-in for xerj-memory.",
       "source": "./argos-memory"
     }
   ]

@@ -14,8 +14,23 @@
  * Exit codes (grep semantics): 0 = hits, 1 = no hits, 2 = usage error.
  */
 
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
 const DEFAULT_URL = process.env.ARGOS_URL ?? "http://127.0.0.1:25254";
 const DEFAULT_CORPUS = process.env.ARGOS_GREP_CORPUS ?? "pens-corpus";
+const ADMIN_KEY_PATH = process.env.ARGOS_ADMIN_KEY ?? join(homedir(), ".argos-data", "admin.key");
+
+function apiKey(): string | null {
+  if (process.env.ARGOS_API_KEY) return process.env.ARGOS_API_KEY.trim();
+  try {
+    if (existsSync(ADMIN_KEY_PATH)) return readFileSync(ADMIN_KEY_PATH, "utf8").trim();
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 function usage(): string {
   return `usage: argos-grep <pattern> [--corpus NAME] [--json] [-k N] [--url URL]
@@ -38,9 +53,13 @@ function stripTags(s: string): string {
 }
 
 async function search(pattern: string, corpus: string, url: string, k: number): Promise<Hit[]> {
+  const key = apiKey();
   const res = await fetch(`${url}/${corpus}/_search`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(key ? { Authorization: `ApiKey ${key}` } : {}),
+    },
     body: JSON.stringify({
       query: {
         bool: {

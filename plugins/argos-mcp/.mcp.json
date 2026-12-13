@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "argos-mcp": {
+      "command": "argos-mcp",
+      "args": ["mcp"],
+      "env": {
+        "ARGOS_URL": "${ARGOS_URL:-http://127.0.0.1:25254}"
+      }
+    },
+    "argos": {
+      "command": "argos-mcp",
+      "args": ["mcp"],
+      "env": {
+        "ARGOS_URL": "${ARGOS_URL:-http://127.0.0.1:25254}"
+      }
+    }
+  }
+}

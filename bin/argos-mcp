@@ -1,14 +1,31 @@
 #!/usr/bin/env bash
-# argos-mcp — estate entrypoint for the argos MCP server.
+# argos-mcp — pens entrypoint for the argos MCP server.
 #
 # 2026-11-06 (v2): the engine fork is renamed xerj→argos and reads its ARGOS_*
-# env contract natively — no translation needed. This wrapper now only sets
-# the estate default node so a bare `argos mcp` never proxies localhost:9200.
+# env contract natively — no translation needed.
+# 2026-11-19 (v3): xerj backwards-compat layer — translate XERJ_URL → ARGOS_URL
+# so legacy xerj clients keep working through the argos node.
+# This wrapper sets the pens default node so a bare `argos mcp` never proxies
+# localhost:9200.
 
 set -euo pipefail
+
+# xerj → argos env translation: honor legacy XERJ_URL if ARGOS_URL unset
+if [ -z "${ARGOS_URL:-}" ] && [ -n "${XERJ_URL:-}" ]; then
+  export ARGOS_URL="${XERJ_URL}"
+fi
 
 if [ -z "${ARGOS_URL:-}" ]; then
   export ARGOS_URL="http://127.0.0.1:25254"
 fi
 
-exec /home/toxic/pens/agentic-moment/products/argos/bin/argos "$@"
+# The node runs with auth ON (single API key). Supply the key from the node's
+# owner-only admin.key when the caller did not export one.
+if [ -z "${ARGOS_API_KEY:-}" ]; then
+  ARGOS_ADMIN_KEY="${ARGOS_ADMIN_KEY:-/home/toxic/.argos-data/admin.key}"
+  if [ -r "$ARGOS_ADMIN_KEY" ]; then
+    export ARGOS_API_KEY="$(cat "$ARGOS_ADMIN_KEY")"
+  fi
+fi
+
+exec /home/toxic/pens/agentic-moment/product/argos/bin/argos "$@"

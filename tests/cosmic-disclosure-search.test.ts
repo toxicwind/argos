@@ -6,16 +6,35 @@
 // Contract: argos ES-wire API on :9200 (booted insecure dev) or argos CLI.
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 const ARGOS = process.env.ARGOS_URL ?? "http://127.0.0.1:9200";
 const INDEX = "cosmic_disclosure";
+
+function apiKey(): string | null {
+	if (process.env.ARGOS_API_KEY) return process.env.ARGOS_API_KEY.trim();
+	const path = process.env.ARGOS_ADMIN_KEY ?? join(homedir(), ".argos-data", "admin.key");
+	try {
+		if (existsSync(path)) return readFileSync(path, "utf8").trim();
+	} catch {
+		return null;
+	}
+	return null;
+}
+
+const KEY = apiKey();
 
 type Hit = { _id?: string; _source?: Record<string, unknown> };
 
 async function es(method: string, path: string, body?: unknown): Promise<Record<string, unknown>> {
 	const res = await fetch(`${ARGOS}${path}`, {
 		method,
-		headers: { "content-type": "application/json" },
+		headers: {
+			"content-type": "application/json",
+			...(KEY ? { authorization: `ApiKey ${KEY}` } : {}),
+		},
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
 	return (await res.json().catch(() => ({}))) as Record<string, unknown>;

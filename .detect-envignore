@@ -1,0 +1,4 @@
+# detect-env scan opt-outs for this product.
+# data/harvested/ holds harvested schema dumps (thousands of unrelated env-var
+# names in JSON keys), not source the product reads.
+data/harvested/

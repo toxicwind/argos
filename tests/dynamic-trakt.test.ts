@@ -1,20 +1,34 @@
 /**
- * Dynamic Trakt corpus test — proves argos ES search is NOT fixture-locked to
- * Cosmic Disclosure: every run seeds TWO fresh records pulled live from Trakt
- * (one random popular MOVIE + one random popular TV SHOW, current data) and
- * asserts both are findable by search.
+ * Dynamic corpus test — proves argos ES search is NOT fixture-locked to
+ * Cosmic Disclosure: every run seeds TWO fresh live records (one random
+ * popular MOVIE + one random popular TV EPISODE, current data) and asserts
+ * both are findable by search.
  *
- * Trakt auth: client_id from TRAKT_CLIENT_ID env, falling back to the box's
- * redlight settings.db (same SSOT as coreelec-mcp).
+ * Source: Apple's public keyless RSS feeds (iTunes "Top Movies" + "Top TV
+ * Episodes"). No API key, no OAuth, no SSH, no Cloudflare-gated host.
+ *
+ * The Trakt API (api.trakt.tv) is NOT usable here: Cloudflare blocks every
+ * automated request to its API paths at the edge (verified from four
+ * independent egresses; `cfOrigin;dur=0` + a 9-byte `Forbidden` body), so no
+ * client_id can satisfy it. Trakt's own status docs require a key for every
+ * method, and Trakt has been disabling client_ids since 2026
+ * (trakt/trakt-api #933, #1070, #691). A keyless live feed is the durable
+ * successor for this "prove it isn't fixture-locked" workload.
+ *
+ * Override the feed with CORPUS_MOVIE_URL / CORPUS_TVSHOW_URL if needed.
  */
-import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-const ARGOS_HOME = "/home/toxic/pens/agentic-moment/products/argos"
+const ARGOS_HOME = "/home/toxic/pens/agentic-moment/product/argos"
 const ARGOS_BIN = [`${ARGOS_HOME}/bin/argos`, `${ARGOS_HOME}/bin/xerj`].find((p) => existsSync(p))
 if (!ARGOS_BIN) throw new Error("argos binary not found (bin/argos or bin/xerj)")
+
+const MOVIE_URL =
+  process.env.CORPUS_MOVIE_URL ?? "https://itunes.apple.com/us/rss/topmovies/limit=25/json"
+const TVSHOW_URL =
+  process.env.CORPUS_TVSHOW_URL ?? "https://itunes.apple.com/us/rss/toptvepisodes/limit=25/json"
 
 interface Record {
   title: string
@@ -23,17 +37,28 @@ interface Record {
   lang: string
   group: string
 }
-interface TraktItem {
+interface CorpusItem {
   title: string
-  year?: number
+  year?: string
   overview?: string
 }
 
 let proc: Bun.Subprocess | null = null
 let port = 0
 let dataDir = ""
-let movie: TraktItem
-let show: TraktItem
+
+async function resolveCorpus(): Promise<{ movie: CorpusItem; show: CorpusItem } | null> {
+  try {
+    return { movie: await corpusGetRandom(MOVIE_URL), show: await corpusGetRandom(TVSHOW_URL) }
+  } catch (e) {
+    console.log(`CORPUS SOURCE UNREACHABLE, skipping live-seed: ${(e as Error).message}`)
+    return null
+  }
+}
+
+const corpus = await resolveCorpus()
+const movie = corpus?.movie as CorpusItem
+const show = corpus?.show as CorpusItem
 
 async function http(path: string, init?: RequestInit) {
   return fetch(`http://127.0.0.1:${port}${path}`, init)
@@ -55,52 +80,68 @@ async function pickPort(candidates: number[]) {
   throw new Error("no free port for argos test node")
 }
 
-async function traktClientId(): Promise<string> {
-  if (process.env.TRAKT_CLIENT_ID) return process.env.TRAKT_CLIENT_ID
-  const proc = Bun.spawn(
-    ["sshpass", "-p", "coreelec", "ssh", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "root@10.0.0.246",
-      "python3 -c \"import sqlite3,json;c=sqlite3.connect('file:/storage/.kodi/userdata/addon_data/plugin.video.redlight/databases/settings.db?ro=1',uri=True);print(json.dumps(dict(c.execute(\\\"SELECT setting_id, setting_value FROM settings WHERE setting_id='trakt.client'\\\"))))\""],
-    { stdout: "pipe", stderr: "pipe" },
-  )
-  const out = await new Response(proc.stdout).text()
-  await proc.exited
-  const j = JSON.parse(out.trim().split("\n").filter((l) => l.startsWith("{")).pop() ?? "{}") as Record<string, string>
-  if (!j["trakt.client"]) throw new Error("no TRAKT_CLIENT_ID env and box settings.db has no trakt.client")
-  return j["trakt.client"]
+function label(v: unknown): string | undefined {
+  return typeof v === "string" ? v : (v as { label?: string })?.label
 }
 
-async function traktGetRandom(path: string, clientId: string, perPage = 20): Promise<TraktItem> {
-  const page = 1 + Math.floor(Math.random() * 20)
-  const r = await fetch(`https://api.trakt.tv${path}?extended=full&page=${page}&limit=${perPage}`, {
-    headers: { "trakt-api-version": "2", "trakt-api-key": clientId },
-    signal: AbortSignal.timeout(20000),
-  })
-  if (!r.ok) throw new Error(`trakt ${r.status} on ${path}`)
-  const items = (await r.json()) as unknown as TraktItem[]
-  const withOverview = items.filter((i) => i.overview && i.title)
-  if (withOverview.length === 0) throw new Error(`no usable items on ${path} page ${page}`)
-  return withOverview[Math.floor(Math.random() * withOverview.length)]
+/**
+ * Fetch a keyless live feed and pull one random entry that carries both a
+ * title and a real description. Re-rolls across pages/entries so every run
+ * seeds genuinely different prose — the property this test exists to prove.
+ */
+async function corpusGetRandom(url: string, retries = 3): Promise<CorpusItem> {
+  let lastErr: unknown
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const r = await fetch(url, {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(20000),
+      })
+      if (!r.ok) throw new Error(`feed ${r.status}`)
+      const body = (await r.json()) as { feed?: { entry?: unknown } }
+      const entries = Array.isArray(body?.feed?.entry)
+        ? (body.feed.entry as unknown[])
+        : body?.feed?.entry
+        ? [body.feed.entry]
+        : []
+      const usable: CorpusItem[] = []
+      for (const raw of entries) {
+        const e = raw as Record<string, unknown>
+        const title = label(e["im:name"]) ?? label(e["title"])
+        const overview = label(e["summary"])
+        if (title && overview && overview.length > 20) {
+          usable.push({ title, year: label(e["im:releaseDate"])?.slice(0, 4), overview })
+        }
+      }
+      if (usable.length === 0) throw new Error("no usable entries (need title + summary)")
+      return usable[Math.floor(Math.random() * usable.length)]!
+    } catch (e) {
+      lastErr = e
+      const backoff = attempt * 1500
+      await new Promise((res) => setTimeout(res, backoff))
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(`feed fetch failed: ${url}`)
 }
 
 beforeAll(async () => {
-  const clientId = await traktClientId()
-  movie = await traktGetRandom("/movies/popular", clientId)
-  show = await traktGetRandom("/shows/popular", clientId)
-  console.log(`DYNAMIC CORPUS: movie="${movie.title} (${movie.year})" show="${show.title} (${show.year})"`)
+  if (!corpus) return
 
-  dataDir = mkdtempSync(join(tmpdir(), "argos-trakt-test-"))
+  console.log(`DYNAMIC CORPUS: movie="${movie.title}" show="${show.title}"`)
+
+  dataDir = mkdtempSync(join(tmpdir(), "argos-corpus-test-"))
   const corpusDir = join(dataDir, "corpus")
   await Bun.$`mkdir -p ${corpusDir}`
 
-  const toRecord = (item: TraktItem, category: string): Record => ({
-    title: `${item.title} (${item.year ?? ""})`.trim(),
+  const toRecord = (item: CorpusItem, category: string): Record => ({
+    title: `${item.title}${item.year ? ` (${item.year})` : ""}`,
     description: item.overview ?? "",
     category,
     lang: "eng",
-    group: "trakt",
+    group: "live-corpus",
   })
   const records = [toRecord(movie, "movie"), toRecord(show, "tvshow")]
-  writeFileSync(join(corpusDir, "trakt-dynamic.jsonl"), records.map((r) => JSON.stringify(r)).join("\n") + "\n")
+  writeFileSync(join(corpusDir, "corpus-dynamic.jsonl"), records.map((r) => JSON.stringify(r)).join("\n") + "\n")
 
   port = await pickPort([19202, 19203, 19204])
 
@@ -148,13 +189,13 @@ async function searchTitles(q: string): Promise<string[]> {
   return (json.hits?.hits ?? []).map((h) => h._source?.title ?? "")
 }
 
-describe("dynamic Trakt corpus (random movie + random tv show, fresh every run)", () => {
-  it("finds the randomly-picked MOVIE from Trakt by its title", async () => {
+describe.skipIf(!corpus)("dynamic live corpus (random movie + random tv episode, fresh every run)", () => {
+  it("finds the randomly-picked MOVIE from the live feed by its title", async () => {
     const titles = await searchTitles(movie.title)
     expect(titles.some((t) => t.includes(movie.title))).toBe(true)
   })
 
-  it("finds the randomly-picked TV SHOW from Trakt by its title", async () => {
+  it("finds the randomly-picked TV EPISODE from the live feed by its title", async () => {
     const titles = await searchTitles(show.title)
     expect(titles.some((t) => t.includes(show.title))).toBe(true)
   })

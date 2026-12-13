@@ -1,18 +1,49 @@
 {
-  "name": "argos-product",
-  "version": "0.1.0",
+  "name": "argos",
+  "version": "1.0.0-rc.100",
   "private": true,
   "type": "module",
+  "license": "Apache-2.0",
+  "description": "Argos — the Pens's all-seeing search engine (xerj fork). Bun-primary polyglot: Bun owns the product surface, Rust provides the native engine crates via napi-rs.",
+  "homepage": "https://n.org",
+  "engines": {
+    "bun": ">=1.4.6"
+  },
+  "packageManager": "bun@1.4.6",
   "scripts": {
-    "test": "bun test"
+    "test": "bun test",
+    "build:rust": "cargo build --release --manifest-path engine/engine/Cargo.toml",
+    "build:rust:watch": "cargo watch -x build --manifest-path engine/engine/Cargo.toml",
+    "dev": "bun --watch run src/index.ts",
+    "polyglot:check": "bun --version && rustc --version && cargo --version"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",
-    "bun-types": "^1.4.4"
+    "bun-types": "^1.4.4",
+    "@napi-rs/cli": "^2.18.4",
+    "@napi-rs/triples": "^1.2.0"
+  },
+  "polyglot": {
+    "owner": "bun",
+    "runtimes": [
+      "bun",
+      "rust"
+    ],
+    "rust": {
+      "manifest": "engine/engine/Cargo.toml",
+      "crate_dir": "engine/engine",
+      "bindings": "napi",
+      "target_dir": "engine/engine/target"
+    },
+    "bun": {
+      "primary": true,
+      "fig": "bunfig.toml"
+    }
   },
   "aliases": [
-    "xerj",
-    "xerj-mcp",
-    "argos-mcp"
+    "argos",
+    "argos-mcp",
+    "argos-knowledge",
+    "argos-memory"
   ]
 }
