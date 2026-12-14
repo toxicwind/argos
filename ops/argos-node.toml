@@ -1,7 +1,36 @@
-# argos/xerj node config — bge-m3 proxy lane (2026-11-03 cutover)
-# Ingest lanes use the local bge-oracle (:25238, RTX 3090, same model as the
-# doctrine lane); embed-mode is fixed per index at ingest, so all indices
-# re-ingest under this config. Interactive consumers keep @bge/lib defaults
-# (freeinference.org SSOT).
+# argos/xerj node config — NVIDIA embeddings via mimetite :25193
+# (nvidia/nemotron-3.5-embed-8b, native 4096 dims, verified live: GET :25193/v1/models,
+# POST :25193/v1/embeddings -> 4096 floats; node identity GET :25254/v1/embedding/identity
+# -> backend=proxy dimensions=4096)
 [embedding]
-default_endpoint = "http://127.0.0.1:25238/v1"
+mode = "proxy"
+default_endpoint = "http://127.0.0.1:25193/v1"
+default_model = "nvidia/nemotron-3.5-embed-8b"
+
+[decisions]
+index          = "judgements"
+k              = 10
+label_field    = "label"
+text_field     = "text"
+positive_label = "true"
+min_confidence = 0.0
+escalate_below = 0.8
+human_weight   = 2.0
+calibration    = "none"
+
+[server]
+rest_port = 25255
+grpc_port = 25256
+es_compat_port = 25254
+bind_address = "0.0.0.0"
+allow_insecure_network_bind = true
+
+[hub]
+public = false
+catalogue_path = "/home/toxic/pens/agentic-moment/product/argos/data/harvested/catalogue.json"
+
+# Memory governor ceiling (MB). Default auto tier engaged the breaker at
+# watermark_mb=7782, 429ing writes and deferring merges. Env override:
+# ARGOS_MAX_PROCESS_MEMORY_MB (MB) takes precedence when set.
+[limits]
+max_process_memory_mb = 24576
