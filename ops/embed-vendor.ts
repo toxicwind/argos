@@ -6,7 +6,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-const HOST = process.env.ARGOS_HOST ?? "http://127.0.0.1:9200";
+// Canonical argos ports (2026-12-17): ES-compat 25254, REST 25255, gRPC 25256,
+// hub (`argos ask`) 25330. :9200 is stale — nothing listens there.
+const HOST = process.env.ARGOS_HOST ?? "http://127.0.0.1:25254";
 const INDEX = "lg-webos-vendor";
 const VENDOR = "/home/toxic/pens/fleet/devices/lg-fleet/vendor";
 const EXTS = new Set([".md", ".ts", ".js", ".py", ".sh", ".json", ".qml", ".html", ".css", ".txt"]);
