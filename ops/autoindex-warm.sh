@@ -27,7 +27,7 @@ for i in $(seq 1 120); do
 done
 for d in docs registers products/oh-my-pi-wtf/docs products/oh-my-pi-wtf/src bin src; do
   echo "== autoindex $d $(date -u +%FT%TZ)"
-  argos autoindex "/home/toxic/pens/crypt/product/wtf/$d" --prefix ax --yes --url "$URL" </dev/null 2>&1 | tail -3
+  argos autoindex "/home/toxic/pens/crypt/product/wtf/$d" --prefix ax --no-semantic --yes --url "$URL" </dev/null 2>&1 | tail -3
 done
 echo "== autoindex kelpie $(date -u +%FT%TZ)"
 argos autoindex "/home/toxic/pens/kelpie" --prefix kelpie --plan code-and-docs --yes --url "$URL" </dev/null 2>&1 | tail -3
