@@ -49,4 +49,6 @@ warm_both "/home/toxic/pens/geode/product/mimetite" mimetite
 warm_both "/home/toxic/pens/olympus/product/kilo/docs" kilodocs
 warm_both "/home/toxic/pens/olympus/product/kilo/specs" kilospecs
 warm_both "/home/toxic/pens/olympus/product/kilo/plans" kiloplans
+warm_both "/home/toxic/pens/olympus/product/tau/docs" taudocs
+warm_both "/home/toxic/pens/flux/docs" fluxdocs
 echo "== done $(date -u +%FT%TZ)"
