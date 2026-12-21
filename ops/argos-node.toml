@@ -34,3 +34,13 @@ catalogue_path = "data/harvested/catalogue.json"
 # ARGOS_MAX_PROCESS_MEMORY_MB (MB) takes precedence when set.
 [limits]
 max_process_memory_mb = 36864
+# Pin derived budgets explicitly (2026-12-21 audit, wq-20261221-135310-43454):
+# the 36 GiB process cap above inflates every auto-derived budget
+# (hydration cache 20% = 7.37 GiB, memtable 25% = 9 GiB). Corpus is
+# 1.55M docs / 892 MB store / 1.1 GB data dir, yet the hydration cache
+# retained 3.18 GB (stored_slices 2.25 GB) with eviction only at merge
+# retire, pushing anon footprint to ~4.7 GB (RSS 1.29-1.69 GB + swap
+# 3.04-3.44 GB). Cap retained cache at 1.5 GiB (~1.7x store size;
+# admission refusal = uncached correct reads) and memtables at 1 GiB.
+max_segment_hydration_cache_mb = 1536
+max_total_memtable_mb = 1024
