@@ -25,9 +25,16 @@ def dir_size(path):
 
 def candidates(target):
     out = []  # (mtime, size, kind, path)
-    for prof in ("debug", "release"):
+    # Profile roots: target itself plus target-triple subdirs
+    # (e.g. x86_64-pc-windows-gnu/release/build, 1.8G on rig 2026-12-21
+    # was never scanned, so it could never be pruned).
+    roots = [target] + [os.path.join(target, d) for d in sorted(os.listdir(target))
+                        if d not in ("debug", "release")
+                        and os.path.isdir(os.path.join(target, d))]
+    for root in roots:
+     for prof in ("debug", "release"):
         for kind in ("build", "incremental"):
-            base = os.path.join(target, prof, kind)
+            base = os.path.join(root, prof, kind)
             if not os.path.isdir(base):
                 continue
             for crate in os.listdir(base):
