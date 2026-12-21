@@ -20,8 +20,8 @@ set -uo pipefail
 URL="${ARGOS_URL:-http://127.0.0.1:25254}"
 HUB_URL="${ARGOS_HUB_URL:-http://127.0.0.1:25330}"
 KEY_FILE="${ARGOS_KEY_FILE:-${HOME}/.argos-data/admin.key}"
-WTF_ROOT="${WTF_ROOT:-/home/toxic/pens/crypt/product/wtf}"
-PENS_ROOT="${PENS_ROOT:-/home/toxic/pens}"
+PENS_ROOT="${PENS_ROOT:-${HOME}/pens}"
+WTF_ROOT="${WTF_ROOT:-${PENS_ROOT}/crypt/product/wtf}"
 MAX_WAIT_ITERS="${ARGOS_WAIT_ITERS:-120}"
 WAIT_INTERVAL_SECS="${ARGOS_WAIT_INTERVAL_SECS:-5}"
 

@@ -21,7 +21,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-const ARGOS_HOME = "/home/toxic/pens/agentic-moment/product/argos"
+const ARGOS_HOME = process.env.ARGOS_HOME ?? join(import.meta.dir, "..")
 const ARGOS_BIN = [`${ARGOS_HOME}/bin/argos`, `${ARGOS_HOME}/bin/xerj`].find((p) => existsSync(p))
 if (!ARGOS_BIN) throw new Error("argos binary not found (bin/argos or bin/xerj)")
 

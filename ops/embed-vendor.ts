@@ -4,13 +4,14 @@
 // argos skill: {id, ax_path, kind, pen, product, title, text} → _bulk.
 // Avoids autoindex (record-shaped corpora contract).
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 
 // Canonical argos ports (2026-12-17): ES-compat 25254, REST 25255, gRPC 25256,
 // hub (`argos ask`) 25330. :9200 is stale — nothing listens there.
 const HOST = process.env.ARGOS_HOST ?? "http://127.0.0.1:25254";
 const INDEX = "lg-webos-vendor";
-const VENDOR = "/home/toxic/pens/fleet/devices/lg-fleet/vendor";
+const VENDOR = process.env.VENDOR_ROOT ?? path.join(homedir(), "pens", "fleet", "devices", "lg-fleet", "vendor");
 const EXTS = new Set([".md", ".ts", ".js", ".py", ".sh", ".json", ".qml", ".html", ".css", ".txt"]);
 const SKIP_DIRS = new Set([".git", "node_modules", "target", "dist", "build", "__pycache__", ".cache"]);
 const TEXT_CAP = 16_384; // per-chunk text cap (argos neural lane trims anyway)

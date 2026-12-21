@@ -22,10 +22,11 @@ fi
 # The node runs with auth ON (single API key). Supply the key from the node's
 # owner-only admin.key when the caller did not export one.
 if [ -z "${ARGOS_API_KEY:-}" ]; then
-  ARGOS_ADMIN_KEY="${ARGOS_ADMIN_KEY:-/home/toxic/.argos-data/admin.key}"
+  ARGOS_ADMIN_KEY="${ARGOS_ADMIN_KEY:-${HOME}/.argos-data/admin.key}"
   if [ -r "$ARGOS_ADMIN_KEY" ]; then
     export ARGOS_API_KEY="$(cat "$ARGOS_ADMIN_KEY")"
   fi
 fi
 
-exec /home/toxic/pens/agentic-moment/product/argos/bin/argos "$@"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "${SCRIPT_DIR}/argos" "$@"

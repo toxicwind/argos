@@ -27,10 +27,10 @@ allow_insecure_network_bind = true
 
 [hub]
 public = false
-catalogue_path = "/home/toxic/pens/agentic-moment/product/argos/data/harvested/catalogue.json"
+catalogue_path = "data/harvested/catalogue.json"
 
 # Memory governor ceiling (MB). Default auto tier engaged the breaker at
 # watermark_mb=7782, 429ing writes and deferring merges. Env override:
 # ARGOS_MAX_PROCESS_MEMORY_MB (MB) takes precedence when set.
 [limits]
-max_process_memory_mb = 24576
+max_process_memory_mb = 36864

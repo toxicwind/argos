@@ -12,7 +12,7 @@
 // at 4096; re-embedding a 384-dim (lexical) corpus in place is not possible.
 //
 // Usage:
-//   ARGOS_CORPUS_ROOT=/home/toxic/pens/data/managed-skills \
+//   ARGOS_CORPUS_ROOT=$HOME/pens/data/managed-skills \
 //   ARGOS_CORPUS_INDEX=pens-corpus \
 //   ARGOS_HOST=http://127.0.0.1:25254 \
 //   ops/build-pens-corpus.ts
@@ -21,7 +21,7 @@
 //   ARGOS_HOST        node ES-compat base URL (default http://127.0.0.1:25254)
 //   ARGOS_API_KEY     admin key (default: read ~/.argos-data/admin.key)
 //   ARGOS_ADMIN_KEY   path to the admin key file
-//   ARGOS_CORPUS_ROOT corpus folder to index (default /home/toxic/pens/data/managed-skills)
+//   ARGOS_CORPUS_ROOT corpus folder to index (default $HOME/pens/data/managed-skills)
 //   ARGOS_CORPUS_INDEX index name (default pens-corpus)
 //   ARGOS_CORPUS_PEN  pen label stamped on every doc (default pens)
 //   ARGOS_BULK_BYTES  bulk window in bytes (default 8388608)
@@ -32,7 +32,7 @@ import { join, relative } from "node:path";
 
 const HOST = process.env.ARGOS_HOST ?? "http://127.0.0.1:25254";
 const INDEX = process.env.ARGOS_CORPUS_INDEX ?? "pens-corpus";
-const ROOT = process.env.ARGOS_CORPUS_ROOT ?? "/home/toxic/pens/data/managed-skills";
+const ROOT = process.env.ARGOS_CORPUS_ROOT ?? join(homedir(), "pens", "data", "managed-skills");
 const PEN = process.env.ARGOS_CORPUS_PEN ?? "pens";
 const BULK_BYTES = Number(process.env.ARGOS_BULK_BYTES ?? 8_388_608);
 const ADMIN_KEY_PATH = process.env.ARGOS_ADMIN_KEY ?? join(homedir(), ".argos-data", "admin.key");
