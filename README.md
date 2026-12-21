@@ -1,349 +1,193 @@
-# 🔭 Argos — the Pens's all-seeing search engine
+<p align="center">
+  <img src="assets/banner.png" alt="Argos — ES-compatible BM25, vector &amp; hybrid search with native MCP" width="100%" />
+</p>
 
-<div align="center">
+# Argos
 
-[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg?style=for-the-badge)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/toxicwind/argos?style=for-the-badge)](https://github.com/toxicwind/argos)
-[![GitHub issues](https://img.shields.io/github/issues/toxicwind/argos?style=for-the-badge)](https://github.com/toxicwind/argos/issues)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Runtime: Bun + Rust](https://img.shields.io/badge/runtime-Bun%20%2B%20Rust-orange.svg)](package.json)
+[![MCP: 23 Tools](https://img.shields.io/badge/MCP-23%20tools-58a6ff.svg)](#the-23-mcp-tools)
+[![ES-Compat: API](https://img.shields.io/badge/API-Elasticsearch--compatible-005571.svg)](#elasticsearch-compatibility)
+[![Tests: bun test](https://img.shields.io/badge/tests-bun%20test-brightgreen.svg)](#tests--verification)
 
-</div>
+**Single-binary hybrid search engine — BM25 full-text, vector kNN, AST-aware code search, embedded Raft cluster metadata, and `/_memory` agent memory behind an Elasticsearch-compatible REST API and native 23-tool MCP server.**
 
----
+Forked from [`xerj-org/xerj`](https://github.com/xerj-org/xerj) and paired with a Bun + TypeScript product surface ([`package.json`](package.json)), **Argos** replaces dumping whole files into an agent's context window with ranked `file:line` passages, go-to-definition lookups, and persistent semantic recall.
 
-## **Argos** (formerly **xerj**) — the hundred-eyed watchman of the fleet
+## Architecture
 
-One Rust binary that indexes code, docs, specs, logs, JSONL/CSV and PDFs across
-the Pens (~1000+ checkouts) for BM25 full-text, vector and hybrid search,
-code search and agent memory, behind an Elasticsearch-compatible API — with
-a native MCP server and a `/_memory` agent-memory lane. Renamed from xerj
-2026-10-31 as part of the agentic-moment consolidation (hephaistos family).
-Binary `bin/argos` v1.0.0-rc.100, `~/.local/bin/argos` symlinks here.
+```mermaid
+flowchart LR
+    CLI["argos CLI / argos-grep<br/>bin/argos-grep"]
+    MCP["argos mcp (stdio)<br/>23 MCP tools"]
+    UI["Control-Plane Dashboard<br/>(planned tab / integration)"]
+    ES["ES-compat REST<br/>:9200 (default)"]
+    REST["Native REST<br/>:9201"]
+    GRPC["gRPC Ingest<br/>:9202"]
+    CONSOLE["Console Backend API<br/>/_argos-console/api/v1/*"]
+    CLUSTER["Embedded Raft Metadata<br/>argos-cluster crate"]
+    STORE[("Hybrid Index Store<br/>BM25 + kNN + tree-sitter")]
+    MEM["/_memory &amp; /_graph<br/>Agent Memory Lane"]
+    PF["paper-finder<br/>arXiv · alphaXiv · S2"]
 
-**Polyglot runtime: Bun owns the product surface (`bunfig.toml`, `package.json`,
-`bun.lock`), Rust provides the native engine crates (`engine/engine/Cargo.toml`)
-via napi-rs bindings.** Bun 1.4.4 + Rust 1.101 nightly.
+    CLI --> REST
+    MCP --> ES
+    PF --> ES
+    UI -. "reads / manages" .-> CONSOLE
+    UI -. "/_cat/indices · /_cluster/health" .-> ES
+    ES --> STORE
+    REST --> STORE
+    GRPC --> STORE
+    STORE --> MEM
+    CONSOLE --> STORE
+    CLUSTER --> STORE
+```
 
----
+## Dashboard UI & Multi-Node Cluster Replication
 
-## Why Argos
+These two capabilities are top priorities in Argos's architecture. Here is the exact **shipped vs. planned** boundary today — no vaporware:
 
-Every repo, doc, and log in the Pens deserves one search surface you own —
-not a proxy of an external indexer (Prowlarr/NZBHydra), but an index **ours,
-seeded by us**. Argos is the Pens's own indexer + search surface: a full
-indexer behind an ES-compatible API, a native MCP server, and a `/_memory`
-agent-memory lane. It replaces grepping whole files into an agent's context
-with returning the exact passage, `file:line` included.
+| Capability | Shipped in Engine Today | Planned / Integration Roadmap |
+| --- | --- | --- |
+| **Dashboard UI for index management** | Backend API crate (`argos-console-api`) mounted at `/_argos-console/api/v1/*` with passkey/magic-link/API-token auth, `/cluster/info`, `/prefs`, `/dashboards` CRUD + built-in seeding, `/views`, read-only `/data-sources/connections`, `/graph/*` reads, and SPA asset serving; plus ES-compatible `/_cat/indices` and `/_cluster/health` endpoints. | **Unified control-plane dashboard integration** — expose index management, shard health, and saved views as a dedicated tab inside an existing control-plane dashboard rather than shipping a duplicate standalone UI; plus SSE streams for dashboards/views, `/users` admin routes, and writable `/data-sources/connections`. |
+| **Multi-node cluster replication** | Embedded from-scratch Raft consensus crate (`argos-cluster`) with leader election, log replication, persistent Raft log, metadata proposals (index schemas, shard assignments, node roster), region routing, transport auth, and cluster integration tests (`log_catchup`, `metadata_proposal`, `persistent_raft_test`, `region_tests`, `replication_tests`, `transport_auth_tests`, `transport_tests`). Cluster identity metadata is tracked in [`docs/es-cluster-identity-decision.md`](docs/es-cluster-identity-decision.md). | **Production multi-node operations & operator API** — expose `/cluster/raft*` management endpoints in `argos-console-api`, automated multi-node failover/rebalancing runbooks, and full live multi-node cluster soak verification. |
 
-**Why it exists:** agents burn their context window reading files. The PHP in
-WordPress core is ~5.2 million tokens — 26 full context windows — so an agent
-cannot simply read it. Grep does not solve this either, because a grep hit is a
-line, and judging that line means opening the whole file. Querying an index
-costs kilobytes per question instead: in an AI security audit of WordPress
-core, an agent worked across 1,492 PHP files on roughly 26,000 tokens — about
-half a percent of the tree.
+## Key Modules & Deep Links
 
-**Measured reason** (upstream, on code the model had not memorised):
-
-| | output tokens | cost | solved |
-|---|---:|---:|---:|
-| from memory only | 260,916 | $11.18 | 11/16 |
-| grep-driven agent | 26,477 | $3.27 | 16/16 |
-| **Argos** | 9,982 | $1.58 | 16/16 |
-
-That is 2.7× fewer output tokens than grep and 26× fewer than memory alone at
-the same solve rate — enough for a smaller, cheaper model to out-code a pricier
-one working from memory.
-
----
+| Path | Role |
+| --- | --- |
+| [`bin/argos-grep`](bin/argos-grep) | Grep-shaped CLI entrypoint into indexed corpora (`--json`, exit codes `0`/`1`/`2`) |
+| [`bin/argos-mcp`](bin/argos-mcp) | Stdio MCP wrapper targeting `ARGOS_URL` (defaults to local node) |
+| [`plugins/argos-mcp/`](plugins/argos-mcp/README.md) | Ready-to-install MCP plugin bundle (`find`, `index`, `mem`, `recall` commands + skills) |
+| [`paper-finder/src/`](paper-finder/src/index.ts) | Paper discovery, embedding, dedupe, and ingestion pipeline ([search](paper-finder/src/paper-search.ts), [dedupe](paper-finder/src/paper-dedupe.ts), [ingest](paper-finder/src/paper-ingest.ts), [summarize](paper-finder/src/paper-summarize.ts)) |
+| [`ops/autoindex-warm.sh`](ops/autoindex-warm.sh) | Hardened autoindex warmup script with API-key auth and env overrides |
+| [`ops/build-pens-corpus.ts`](ops/build-pens-corpus.ts) | Corpus builder for bulk-loading document trees via `_bulk` |
+| [`ops/embed-vendor.ts`](ops/embed-vendor.ts) | Record-shaped vendor corpus builder writing directly to `_bulk` |
+| [`ops/argos-node.toml`](ops/argos-node.toml) | Example node configuration file |
+| [`docs/es-cluster-identity-decision.md`](docs/es-cluster-identity-decision.md) | Design decision note on cluster identity (`cluster_name: "argos"`) |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release and rename history |
 
 ## Features
 
-- **Autoindex any folder** — `argos autoindex <dir>` sniffs every file, works
-  out what it is, and creates one typed, queryable index per dataset. No schema
-  to write, no pipeline to configure. Code arrives through tree-sitter with its
-  symbols and line numbers, not as flat text.
-- **Reference coding** — index the OSS repos closest to what you're building,
-  search how they solved a problem *before* writing code, cite what you use.
-- **Codebase Q&A / RAG** — ask for the mechanism, get the passage with
-  `file:line` instead of a directory listing.
-- **Code search & go-to-definition** — `argos def "euler_to_rotationmatrix"`
-  returns `file:line` + signature.
-- **Agent long-term memory (second brain)** — `/_memory/{namespace}` stores
-  what an agent learns and recalls it by meaning next session, with a
-  knowledge graph (`/_graph` routes, evidence on links, eight detectors,
-  two-hop cap) over your own documents.
-- **Native MCP server** — `argos mcp` (23 tools), works with 26 MCP clients
-  including Claude Code, Cursor, Codex, OpenCode, Cline, Kimi, Gemini, Copilot.
-- **Batch search** — `argos batch-search --input queries.json` for several IDs
-  or questions at once: ordered results, citations, per-item errors.
-- **Corpus Hub packs** — `argos hub` pulls pre-indexed packs; `argos ask`
-  answers from a hub corpus; `argos code` runs the reference-coding pipeline.
-- **Shareable search** — `argos share <index|folder>` gives someone read-only
-  search over one index: link + passcode + expiry.
-- **Usage tracking** — `argos gain` reports what it did for you, counted not
-  estimated.
-- **ES-wire compatible** — `_bulk`, `_search`, `_cat/indices`; drop-in for ES
-  clients, Kibana-style dashboards, and the xerj→argos legacy tooling.
+- **Autoindex any folder** — `argos autoindex <dir>` sniffs files, parses code with tree-sitter (symbols + line numbers), and creates queryable typed indices with no manual schema setup.
+- **Code search & go-to-definition** — `argos def "<symbol>"` returns `file:line` and function signature.
+- **Agent long-term memory** — `/_memory/{namespace}` stores durable knowledge with semantic recall, backed by `/_graph` link traversal.
+- **Native MCP server** — `argos mcp` exposes 23 tools over stdio for Claude Code, Cursor, Codex, OpenCode, Cline, Gemini, and other MCP clients.
+- **Batch search** — `argos batch-search --input queries.json` runs ordered queries with per-item outcomes and citations.
+- **Corpus Hub packs** — `argos hub` pulls pre-indexed packs; `argos ask` and `argos code` query them directly.
+- **Shareable read-only search** — `argos share <index|folder>` creates a passcode-protected, expiring read-only search endpoint.
+- **Usage accounting** — `argos gain` reports measured usage counts instead of estimates.
+- **ES-wire compatible** — `_bulk`, `_search`, `_cat/indices`, `_cluster/health`, aggregations, kNN, scroll, and reindex endpoints.
 
----
-
-## Quick start
+## Quickstart
 
 ```sh
-bin/argos --insecure --port 9200 -d ~/argos-data
+git clone https://github.com/toxicwind/argos.git
+cd argos
+
+# Start a local node (auth is ON by default; key minted at <data-dir>/admin.key)
+# --insecure is for single-user local dev only (disables TLS and API-key auth)
+argos --insecure --port 9200 -d ~/argos-data
 # ES-compat :9200 · native REST :9201 · gRPC :9202
-argos autoindex ~/my-project          # point it at anything
-argos search "how do we rotate the WAL segment"   # ranked passages, file:line
-argos def "euler_to_rotationmatrix"   # go-to-definition: file:line + signature
-argos gain                            # what it did for you — counted, not estimated
+
+# Index a folder and query it
+argos autoindex ~/my-project
+argos search "how do we rotate the WAL segment"
+argos def "euler_to_rotationmatrix"
+argos gain
 ```
 
-Auth is **ON by default** (key minted at `<data-dir>/admin.key` on first
-start); `--insecure` is for one-user dev only — it turns off TLS and API-key
-auth, so every caller that can reach the port is a superuser. A fresh node
-binds `127.0.0.1` only; a cleartext bind on any other interface refuses to
-start unless you explicitly allow it. Keep the data dir **outside** any folder
-you autoindex (`data/` is not in the built-in ignore list).
+Keep the data directory **outside** any folder you autoindex. A fresh node binds to `127.0.0.1` only.
 
----
+## Connect an Agent over MCP
 
-## Connect an agent over MCP
-
-`argos mcp` speaks MCP over stdio and proxies to the node named by `ARGOS_URL`.
-It does not start a node; the node is the prerequisite. Drop this into your MCP
-client's config:
+`argos mcp` speaks MCP over stdio and proxies to the node specified by `ARGOS_URL`. Drop this into your MCP client configuration:
 
 ```json
 {
   "mcpServers": {
     "argos": {
-      "command": "/home/toxic/.local/bin/argos-mcp",
+      "command": "argos-mcp",
       "args": ["mcp"],
-      "env": { "ARGOS_URL": "http://127.0.0.1:25254" }
+      "env": {
+        "ARGOS_URL": "http://127.0.0.1:9200",
+        "ARGOS_AUTH": "ApiKey <admin-key>"
+      }
     }
   }
 }
 ```
 
-**Use `bin/argos-mcp` (the entrypoint), not `bin/argos` directly.** The engine
-is the Pens's own fork (`toxicwind/argos-engine`, renamed from xerj at
-v1.0.0-rc.100) and reads its `ARGOS_URL` / `ARGOS_AUTH` env contract natively.
-The wrapper only sets the default node (`http://127.0.0.1:25254`) so a bare
-`argos mcp` never proxies `localhost:9200`.
+Use [`bin/argos-mcp`](bin/argos-mcp) (installed on `PATH`) rather than calling the engine binary directly so `ARGOS_URL` and `ARGOS_AUTH` defaults are applied consistently. Omit `ARGOS_AUTH` only when running a local `--insecure` node.
 
-If the node runs with auth (anything but `--insecure`), add
-`"ARGOS_AUTH": "ApiKey <key>"` alongside `ARGOS_URL`. The key is in
-`<data-dir>/admin.key`.
+### Upstream `xerj` Drop-in Compatibility
 
-### xerj drop-in compatibility
-
-| xerj (upstream) | argos (this fork, merged) |
-|-----------------|---------------------------|
+| Upstream (`xerj`) | Argos |
+| --- | --- |
 | `xerj` binary | `argos` binary |
 | `xerj mcp` | `argos mcp` / `argos-mcp mcp` |
 | `XERJ_URL` | `ARGOS_URL` |
-| `xerj_search` etc | `argos_search` etc |
-| `xerj_memory_*` | `argos_memory_*` |
+| `xerj_search` / `xerj_memory_*` | `argos_search` / `argos_memory_*` |
 
-A repo that installs the `argos-mcp` plugin gets the full merged tool surface
-under `argos_*`. The upstream `xerj` plugins can still be installed too — they
-talk to the same node over `XERJ_URL`.
+### The 23 MCP Tools
 
-### The 23 MCP tools
-
-| Tool | What it does |
-|---|---|
-| `argos_search` | keyword search over an index, from plain words (`query`) or an ES query-DSL clause (`query_dsl`) |
-| `argos_semantic_search` | recall by meaning over a `semantic_text` field, the query embedded server-side |
+| Tool | Purpose |
+| --- | --- |
+| `argos_search` | Keyword search (`query`) or ES query-DSL (`query_dsl`) |
+| `argos_semantic_search` | Recall by meaning over a `semantic_text` field |
 | `argos_vector_search` | kNN over a `dense_vector` field |
 | `argos_hybrid_search` | RRF or linear fusion of sub-queries |
-| `argos_memory_store` / `argos_memory_recall` | durable agent memory in a namespace, recalled by text, meaning or vector |
-| `argos_brain_overview` / `argos_brain_ego` / `argos_brain_link` / `argos_brain_unlink` | the second-brain link index: orient, expand one node's evidence-backed neighborhood, assert and retire links |
-| `argos_plan` | a plain-words filter in, validated query DSL out (`POST /_ask`; deterministic and rule-based, not an LLM) |
-| `argos_def` | go-to-definition with the same query, ranking and location dedup as `argos def --json` |
-| `argos_map` | per-index field map from the autoindex catalog |
-| `argos_code_search` | the `argos code` reference-coding pipeline, rendered text out |
-| `argos_index_budget` | counts a folder and estimates its index against the node's disk budget before hashing |
-| `argos_autoindex_remove` | drops one autoindexed folder after listing it; deletes nothing unless `confirm` |
-| `argos_status` | node banner, cluster health and visible indices with up to three bounded reads |
-| `argos_batch_search` | ordered batches with per-item outcomes and citations |
-| `argos_corpus_feedback` | rates a hub corpus |
-| `argos_field_report` | files a field report |
-| `argos_hub_find` / `argos_hub_def` / `argos_hub_ask` | answer from Corpus Hub packs already on the machine (the `argos ask` flow) |
+| `argos_memory_store` / `argos_memory_recall` | Durable agent memory in a namespace |
+| `argos_brain_overview` / `argos_brain_ego` / `argos_brain_link` / `argos_brain_unlink` | Second-brain link index operations |
+| `argos_plan` | Deterministic rule-based filter-to-DSL planner (`POST /_ask`) |
+| `argos_def` | Go-to-definition matching `argos def --json` |
+| `argos_map` | Per-index field map from the autoindex catalog |
+| `argos_code_search` | Reference-coding search pipeline |
+| `argos_index_budget` | Estimates folder index size against disk budget |
+| `argos_autoindex_remove` | Drops one autoindexed folder (requires `confirm`) |
+| `argos_status` | Node banner, cluster health, and visible indices |
+| `argos_batch_search` | Ordered batch queries with citations |
+| `argos_corpus_feedback` | Rates a hub corpus |
+| `argos_field_report` | Files a field report |
+| `argos_hub_find` / `argos_hub_def` / `argos_hub_ask` | Queries pre-indexed Corpus Hub packs |
 
-> **Tool names are the engine's.** The Pens fork renamed the engine side too:
-> 123 `XERJ_*` env constants, 19 crates (`xerj-server` → `argos-server`, …),
-> the MCP tool names (`argos_search`, `argos_memory_recall`, …), proto services
-> (`ArgosSearch`/`ArgosHub`), the cluster name (`cluster_name: "argos"`), and
-> the wire magic. Verified live 2026-11-06: `strings bin/argos | grep -ci xerj`
-> = 0 (was 1484), MCP `serverInfo` = `argos-mcp`.
+## Elasticsearch Compatibility
 
----
+Argos implements the Elasticsearch REST API surface: indices, documents, `_bulk`, `_search`, aggregations, mappings, kNN, scroll, reindex, `_cluster/health`, and `_cat` endpoints. Scroll is implemented as a bounded up-front snapshot rather than a segment-walking cursor; use `search_after` for unbounded pagination.
+
+## Ingest Paths
+
+- **Record-shaped corpora (JSONL/metadata)** → use the ES `_bulk` API directly so container filenames do not outrank individual records (see [`ops/embed-vendor.ts`](ops/embed-vendor.ts) and [`ops/build-pens-corpus.ts`](ops/build-pens-corpus.ts)).
+- **Code & docs directories** → use `argos autoindex <dir>` (tree-sitter, incremental).
+- **Local-only offline index** → `argos index --index <name> --file <file>` writes directly without hitting a running node.
+
+## Tests & Verification
+
+```sh
+# Repo test suites (Bun)
+bun test tests/grep.test.ts          # 4 pass, 0 fail (CLI usage, hits, --json, exit 1)
+bun test tests/search.test.ts        # 5 pass, 0 fail (corpus ranking + CLI search)
+bun test paper-finder/tests/         # 8 pass, 3 fail under live API 400/406/429 timeouts
+```
+
+Notes on test requirements:
+- [`tests/cosmic-disclosure-search.test.ts`](tests/cosmic-disclosure-search.test.ts) expects a live node listening on `http://127.0.0.1:9200` (fails with `ECONNREFUSED` when no node is bound to `:9200`).
+- [`tests/dynamic-trakt.test.ts`](tests/dynamic-trakt.test.ts) pulls live fixtures using `TRAKT_CLIENT_ID`.
+- [`paper-finder/tests/paper-dedupe.test.ts`](paper-finder/tests/paper-dedupe.test.ts) queries live upstream arXiv / alphaXiv / Semantic Scholar endpoints and may time out under upstream HTTP `400`/`406`/`429` rate limits.
 
 ## Roadmap
 
 - [x] ES-wire compatible API (BM25, vector, hybrid search)
-- [x] Native MCP server (23 tools, 26 clients)
-- [x] Agent memory lane (`/_memory`, knowledge graph)
-- [x] Polyglot Bun + Rust runtime (Bun owner, napi-rs bindings)
-- [x] Xerj backwards compatibility (aliases, env translation shim)
-- [x] Thresher MCP federation integration (`argos-mcp` shim on 25254)
-- [x] Verbose context-reset-safe `retrieve_tools` instructions
-- [x] Autoindex any folder (tree-sitter, incremental)
-- [x] Reference coding / code search & go-to-definition
-- [x] Corpus Hub packs + `argos ask` / `argos code`
-- [ ] Dashboard UI for index management
-- [ ] Multi-node cluster replication
-- [ ] S3 object storage backend (single-writer v1)
+- [x] Native MCP server (23 tools)
+- [x] Agent memory lane (`/_memory`, `/_graph`)
+- [x] Embedded Raft metadata crate (`argos-cluster`) & console API crate (`argos-console-api`)
+- [x] Autoindex with tree-sitter symbols
+- [x] Reference coding & go-to-definition
+- [x] Corpus Hub packs (`argos hub` / `argos ask` / `argos code`)
+- [ ] **Dashboard UI integration for index management** (control-plane tab over `/_argos-console/api/v1/*`, `/_cat/indices`, `/_cluster/health`)
+- [ ] **Multi-node cluster replication ops** (`/cluster/raft*` operator routes, multi-node failover/rebalancing runbooks)
+- [ ] S3 object storage backend
 
----
+## License
 
-## Architecture
-
-```mermaid
-graph LR
-  A[ES clients] -->|_bulk/_search| P1(ES-compat :9200)
-  B[argos CLI] -->|autoindex/index| P2(Native REST :9201)
-  C[gRPC stream] -->|fast ingest| P3(gRPC :9202)
-  P1 --> S[(index store)]
-  P2 --> S
-  P3 --> S
-  S --> V[bge-m3 embedding lane]
-  S --> M[/_memory agent memory/]
-  S --> MCP[argos mcp - 23 tools]
-```
-
----
-
-## Config / optional services
-
-- `--embed-mode proxy` → external OpenAI-compatible `/v1/embeddings` (bge-m3 on
-  the RTX 3090, ONNX int8 ≈3× speedup). Mode is fixed per index at ingest —
-  changing requires re-index. `neural` = built-in MiniLM-L6-v2 (~90 MB) offline
-  fallback; the default lexical embedder is offline.
-- **Qdrant is not part of this stack.** Argos's own vector kNN is the
-  integrated semantic lane; the Pens's qdrant service (:25133/:25134) is a
-  separate service.
-- Hardened mode: auth ON by default; key minted at `<data-dir>/admin.key` on
-  first start.
-- **Reranking** (`rerank` search stage) is optional and OFF until you set a
-  provider key; it is the only search-time feature that sends document text off
-  the node. `_decide` answers locally from labelled examples instead (nothing
-  leaves the machine, no key needed).
-
----
-
-## Elasticsearch compatibility
-
-Argos implements the Elasticsearch REST API: indices, documents, bulk, search,
-aggregations, mappings, kNN, scroll, reindex and the `_cat` endpoints. Kibana
-and the official client libraries connect directly. The conformance suite runs
-on every commit and passes 1444 of 1454 cases (0 failed, 10 skipped). One
-boundary: scroll is a bounded up-front snapshot, not a segment-walking cursor,
-so a query whose exact total exceeds the snapshot window is refused with a
-`400` rather than silently truncated — use `search_after` for result sets of
-any size. Argos is compatible with the API; it is not a reimplementation of ES
-internals, and it is not a fork.
-
----
-
-## Benchmarks
-
-Argos is benchmarked head to head against Elasticsearch 8.13.4 across ingest,
-full-text search, aggregations, vector search, and reads under a concurrent
-write flood. The latest closed-loop run scores **55 wins, 26 ties, 4 losses**,
-including 1.72× ingest throughput and a 1.61× smaller on-disk footprint. The
-four losses are the same gap — read p99 while a high-rate writer runs — written
-up in full rather than hidden. Treat any number you cannot reproduce with
-skepticism, including ours.
-
----
-
-## Pens integration
-
-- Live instance: pitchfork daemon `argos-node` (agentic-moment pen) runs
-  `bin/argos --insecure --port 25254 -d /home/toxic/.argos-data` (ports
-  25254-56; the engine claims N, N+1, N+2). Cluster green 92/92 shards.
-- `sweep-digest` index: Pens theme sweep (swarm/nim/nvidia/nvcf), `_bulk`
-  ingest 2026-10-31.
-- `lg-webos-vendor` index: the LG webOS vendor corpus (fleet/devices/lg-fleet/
-  vendor/* — webos-homebrew-channel, glasshouse, nuvio-native-legacy, autoroot
-  kits, tv-tools, webos-apps-repo, NuvioPlusIPTV, livetv-symbiont). Built by
-  the first-class embed builder `ops/embed-vendor.ts`: record-shaped corpora →
-  `_bulk`, no autoindex. 9 products, ~7k chunks, 1.3 s ingest; hybrid search
-  verified (`screensaver disable off` → glasshouse levers on first page).
-- Ops skill: `argos-Pens-search-engine` (managed skill) — boot flags, stream
-  ingest paths, hermetic TDD recipe.
-
----
-
-## Ingest paths (choose per shape)
-
-- **Record-shaped corpora** (NZB metadata, embed-vendor output) → ES `_bulk`
-  API (server-side, streaming). Do NOT use `autoindex` for these — it also
-  indexes the container file, so `foo.jsonl` outranks the records.
-- **Code/docs folders** → `argos autoindex <dir>` (tree-sitter, incremental,
-  phase A/B).
-- `argos index --index <n> --file <f>` is LOCAL-only (bypasses HTTP, writes its
-  own store — does NOT hit a running node; can litter `./data` under cwd).
-- Fast-stream knobs: `--bulk-mb`, `--workers` (autoindex); `--batch`,
-  `--workers` (autoindex); gRPC on P+2.
-
----
-
-## Use cases
-
-- **Reference coding** — retrieve how peer projects already solved it instead
-  of re-deriving. Measured 2.7× fewer output tokens than grep-driven coding.
-- **Code search and security audits** — AST-aware indexing, so an agent finds a
-  function instead of a line.
-- **AI search and RAG** — full-text, vector and hybrid retrieval in one query,
-  with no separate vector database.
-- **Agent memory (second brain)** — durable recall with a knowledge graph over
-  your own documents.
-- **Log analytics and observability** — logs, metrics and traces in one engine.
-- **Elasticsearch replacement** — same wire protocol, one binary.
-
----
-
-## Dev / contributing
-
-```sh
-bun test tests/           # hermetic: spawns per-run nodes, real readiness polls
-bun run build             # compile bin/argos
-bun run polyglot:check    # verify bun + rustc + cargo versions
-```
-
-Not fixture-locked: besides the Cosmic Disclosure cases, `tests/dynamic-trakt.test.ts`
-seeds a **random popular movie + random popular TV show pulled live from Trakt
-every run** (client_id via `TRAKT_CLIENT_ID` env or the CoreELEC box's redlight
-`settings.db`) and asserts both are findable by search — the corpus-agnostic
-proof. `elasticsearch` 9.5.5 is available globally via mise for wire-compat checks.
-
-### Build from source
-
-```sh
-git clone https://github.com/toxicwind/argos-engine
-cd argos-engine/engine
-cargo build --profile quick -p argos-server   # or --release for fat-LTO shipping builds
-./target/quick/argos --insecure --port 25254 -d ~/.argos-data
-```
-
-`engine/` is the Pens's own fork (`toxicwind/argos-engine`) — xerj renamed to
-argos at v1.0.0-rc.100 (lapidary rename: 1268 edits over 668 files — crates,
-env constants, MCP tool names, proto services, cluster name, wire magic — then
-straggler seds for `XerjError`-class identifiers the word rules can't see inside).
-Built 2026-11-06 with `--profile quick` (52 s, no LTO); `bin/argos` is that
-build, untracked (binaries are runtime artifacts). The old upstream blob is
-`bin/argos.old` on disk only, never committed (GitHub rejects >100 MB).
-
-The x86_64 release builds target `x86-64-v2` (SSE4.2; set per target in
-`engine/.cargo/config.toml`). The HNSW dot-product kernel also compiles an
-AVX2+FMA variant and selects it at runtime when the CPU has both features.
-`RUSTFLAGS="-C target-cpu=native"` overrides that file for a host-local build.
-
----
-
-## License + security
-
-BSD-3-Clause. No secrets in repo — embed keys via env or the NIM lane.
+Licensed under the [Apache License 2.0](LICENSE) — matching [`package.json`](package.json) and the upstream [`xerj-org/xerj`](https://github.com/xerj-org/xerj) engine license.
