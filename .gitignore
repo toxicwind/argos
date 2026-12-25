@@ -26,12 +26,3 @@ tau-test.log
 *.tmp
 .env
 .env.bak-20261013-flockkey
-
-# Restored origin protections: vendored binary + harvested data stay out of git
-# (bin/argos is distributed via pens checkout, not git; see origin .gitignore)
-data/
-bin/argos
-bin/argos.old
-.lapidary-undo.jsonl
-bin/.archive/
-bin/.archive-20261119/

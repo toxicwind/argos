@@ -1,7 +1,7 @@
-# argos/xerj node config — NVIDIA embeddings via mimetite :25193
-# (nvidia/nemotron-3.5-embed-8b, native 4096 dims, verified live: GET :25193/v1/models,
-# POST :25193/v1/embeddings -> 4096 floats; node identity GET :25254/v1/embedding/identity
-# -> backend=proxy dimensions=4096)
+# argos/xerj node config - embeddings via mimetite :25193
+# (live route serves @cf/baai/bge-m3 at 1024 dims; verified live:
+# GET :25254/v1/embedding/identity -> backend=proxy dimensions=1024,
+# identity_sha256=dd3f044b83f4a14f6df3c74cba2f0fb1130eb8be518a1d99974f8a4e952282e0)
 [embedding]
 mode = "proxy"
 default_endpoint = "http://127.0.0.1:25193/v1"

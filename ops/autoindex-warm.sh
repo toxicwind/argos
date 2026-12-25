@@ -1,16 +1,9 @@
 #!/usr/bin/env bash
 # Scoped argos autoindex: warm wtf trees under the `ax` prefix (MCP default),
-# plus kelpie, geode/mimetite (incl. nim-gen, router nvext), kilo, tau, and flux docs.
-# Cold trees (archive/, vendor/) are deliberately excluded — see index_budget.
-#
-# Modes:
-# - Default flags use --no-semantic (pure BM25+keyword) to avoid proxy-embedder
-#   content-screening 422 aborts on bulk ingest.
-# - NOTE: If an existing index (e.g. legacy `ax-docs` recreated 2026-12-11 with
-#   semantic_text dimensions=4096) already maps `body`/`text` as `semantic_text`,
-#   argos autoindex with --no-semantic will receive HTTP 400 on PUT /_mapping
-#   because field types cannot change from semantic_text -> text in place.
-#   Check non-zero exit codes logged below (exit 0 and exit 3 = ok / completed-with-junk).
+# plus kelpie, geode/mimetite (incl. nim-gen, router nvext), kilo, tau, flux,
+# fluxling, alembun, fabric, and safe budgeted strawberrychips subdirs.
+# Cold/fenced trees (archive/, vendor/, recon/, lg-full/, ssot/, media/, fixtures/)
+# are deliberately excluded — see index_budget.
 #
 # Canonical copy: agentic-moment/product/argos/ops/autoindex-warm.sh
 # Refresh daemon: pitchfork `agentic-moment/argos-autoindex` runs this script daily.
@@ -79,6 +72,11 @@ warm_both() {
   local prefix="$2"
   local hub_code
 
+  if [[ ! -d "$folder" ]]; then
+    echo "== WARN: skipping missing directory $folder $(date -u +%FT%TZ)" >&2
+    return 0
+  fi
+
   run_autoindex "$prefix $folder -> $URL" \
     "$folder" --prefix "$prefix" --plan code-and-docs --no-semantic --yes --url "$URL"
 
@@ -115,6 +113,15 @@ warm_both "$PENS_ROOT/olympus/product/kilo/specs" kilospecs
 warm_both "$PENS_ROOT/olympus/product/kilo/plans" kiloplans
 warm_both "$PENS_ROOT/olympus/product/tau/docs" taudocs
 warm_both "$PENS_ROOT/flux/docs" fluxdocs
+# Scoped core pens additions (budgeted 2026-12-22; excludes recon/, lg-full/, ssot/, media/, fixtures/)
+warm_both "$PENS_ROOT/flux/product/fluxling" fluxling
+warm_both "$PENS_ROOT/control-plane/product/alembun" alembun
+warm_both "$PENS_ROOT/control-plane/product/fabric" fabric
+warm_both "$PENS_ROOT/strawberrychips/docs/products" scdocs
+warm_both "$PENS_ROOT/strawberrychips/docs/architecture" scarch
+warm_both "$PENS_ROOT/strawberrychips/docs/audits" scaudits
+warm_both "$PENS_ROOT/strawberrychips/product/gwanghwang" gwanghwang
+warm_both "$PENS_ROOT/strawberrychips/product/naru" naru
 
 echo "== done failures=$FAILURES $(date -u +%FT%TZ)"
 if [[ "$FAILURES" -gt 0 ]]; then
